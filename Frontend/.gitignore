@@ -31,3 +31,4 @@ dist-ssr
 node_modules/
 dist/
 coverage/
+!.env.example
