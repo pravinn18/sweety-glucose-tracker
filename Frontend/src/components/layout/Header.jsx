@@ -6,12 +6,19 @@ const pageTitles = {
   "/dashboard": "Dashboard",
   "/readings": "Glucose readings",
   "/reports": "Reports",
+  "/my-doctors": "My Doctors",
+  "/doctor": "Doctor Dashboard",
 };
 
 export default function Header({ onMenuClick }) {
   const { pathname } = useLocation();
 
-  const title = pageTitles[pathname] || "Sweety";
+  const isPatientReport =
+    pathname.startsWith("/doctor/patients/") && pathname.endsWith("/reports");
+
+  const title = isPatientReport
+    ? "Patient Reports"
+    : pageTitles[pathname] || "Sweety";
 
   const today = new Intl.DateTimeFormat("en-IN", {
     day: "numeric",

@@ -7,6 +7,11 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum UserRole {
+  PATIENT
+  DOCTOR
+}
+
 enum ReadingSlot {
   MORNING_FASTING
   AFTER_BREAKFAST
@@ -15,11 +20,17 @@ enum ReadingSlot {
 }
 
 model User {
-  id           String    @id @default(uuid()) @db.Uuid
-  name         String    @db.VarChar(100)
-  email        String    @unique @db.VarChar(255)
+  id           String @id @default(uuid()) @db.Uuid
+  name         String @db.VarChar(100)
+  email        String @unique @db.VarChar(255)
   passwordHash String
-  readings     Reading[]
+
+  role UserRole @default(PATIENT)
+
+  readings Reading[]
+
+  doctorAssignments  DoctorPatient[] @relation("DoctorAssignments")
+  patientAssignments DoctorPatient[] @relation("PatientAssignments")
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -41,4 +52,21 @@ model Reading {
 
   @@unique([userId, date, slot])
   @@map("readings")
+}
+
+model DoctorPatient {
+  id String @id @default(uuid()) @db.Uuid
+
+  doctorId  String @db.Uuid
+  patientId String @db.Uuid
+
+  doctor User @relation("DoctorAssignments", fields: [doctorId], references: [id], onDelete: Cascade)
+
+  patient User @relation("PatientAssignments", fields: [patientId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@unique([doctorId, patientId])
+  @@index([patientId])
+  @@map("doctor_patients")
 }

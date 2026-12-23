@@ -15,7 +15,8 @@
     "db:studio": "prisma studio",
     "db:seed": "node prisma/seed.js",
     "worker:reminders": "node src/jobs/reminder.worker.js",
-    "reminders:run": "node src/jobs/runReminder.js"
+    "reminders:run": "node src/jobs/runReminder.js",
+    "db:seed:doctor": "node prisma/seed-doctor.js"
   },
   "keywords": [
     "sweety",
