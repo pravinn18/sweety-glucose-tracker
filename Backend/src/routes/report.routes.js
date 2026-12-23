@@ -6,16 +6,16 @@ import {
   getMonthlyReport,
 } from "../controllers/report.controller.js";
 
-import { requireAuth } from "../middleware/auth.middleware.js";
-
 import { validate } from "../middleware/validate.middleware.js";
 
 import { reportQuerySchema } from "../validators/report.validator.js";
 
+import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
+
 const router = Router();
 
 // Protect all report endpoints.
-router.use(requireAuth);
+router.use(requireAuth, requireRole("PATIENT"));
 
 // Validate query parameters for all reports.
 router.use(validate(reportQuerySchema, "query"));

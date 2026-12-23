@@ -18,6 +18,10 @@ import { verifyOrigin } from "./middleware/origin.middleware.js";
 
 import { notFound, errorHandler } from "./middleware/error.middleware.js";
 
+import patientRoutes from "./routes/patient.routes.js";
+
+import doctorRoutes from "./routes/doctor.routes.js";
+
 const app = express();
 
 app.disable("x-powered-by");
@@ -75,6 +79,12 @@ app.use("/api/readings", readingRoutes);
 
 // Reports and analytics APIs
 app.use("/api/reports", reportRoutes);
+
+// Patient management of doctor access
+app.use("/api/patient", patientRoutes);
+
+// Doctor dashboard and authorized reports
+app.use("/api/doctor", doctorRoutes);
 
 // Global error handling
 app.use(notFound);

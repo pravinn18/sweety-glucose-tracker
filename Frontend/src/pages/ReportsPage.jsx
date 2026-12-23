@@ -8,7 +8,9 @@ import {
 } from "lucide-react";
 
 import { useApiData } from "../hooks/useApiData";
+
 import { reportService } from "../services/report.service";
+import { doctorService } from "../services/doctor.service";
 
 import { getToday, formatDate, getSlotLabel } from "../utils/glucose";
 
@@ -38,17 +40,19 @@ const reportTypes = [
   },
 ];
 
-export default function ReportsPage() {
+export default function ReportsPage({ patientId = null, patientName = "" }) {
   const [type, setType] = useState("daily");
-
   const [date, setDate] = useState(getToday);
-
   const [version, setVersion] = useState(0);
 
-  const { data, loading, error } = useApiData(
-    reportService.getPath(type, date),
-    version,
-  );
+  const isDoctorView = Boolean(patientId);
+
+  // Select the API depending on the current workspace.
+  const reportPath = isDoctorView
+    ? doctorService.getReportPath(patientId, type, date)
+    : reportService.getPath(type, date);
+
+  const { data, loading, error } = useApiData(reportPath, version);
 
   const report = data?.data;
 
@@ -56,11 +60,15 @@ export default function ReportsPage() {
     <div className="space-y-6">
       <div>
         <h2 className="text-2xl font-bold tracking-tight">
-          Reports and analytics
+          {isDoctorView
+            ? `Reports — ${patientName || "Patient"}`
+            : "Reports and analytics"}
         </h2>
 
         <p className="mt-1 text-sm text-slate-500">
-          Review your glucose readings over different periods.
+          {isDoctorView
+            ? "Read-only view of the patient's glucose reports."
+            : "Review your glucose readings over different periods."}
         </p>
       </div>
 
@@ -101,6 +109,18 @@ export default function ReportsPage() {
           />
         </div>
 
+        {isDoctorView && (
+          <div className="mt-4">
+            <Button
+              variant="secondary"
+              disabled={loading}
+              onClick={() => setVersion((v) => v + 1)}
+            >
+              Refresh report
+            </Button>
+          </div>
+        )}
+
         {report?.period && (
           <div className="mt-5 flex items-center gap-2 rounded-xl bg-brand-50 p-3 text-sm text-brand-800">
             <CalendarDays size={18} />
@@ -118,7 +138,15 @@ export default function ReportsPage() {
         )}
       </section>
 
-      {loading && <Loader message="Generating your report..." />}
+      {loading && (
+        <Loader
+          message={
+            isDoctorView
+              ? "Generating patient report..."
+              : "Generating your report..."
+          }
+        />
+      )}
 
       {error && (
         <div className="space-y-3">
@@ -130,7 +158,7 @@ export default function ReportsPage() {
         </div>
       )}
 
-      {report && !loading && (
+      {report && !loading && !error && (
         <>
           <StatsCards statistics={report.statistics} daily={type === "daily"} />
 

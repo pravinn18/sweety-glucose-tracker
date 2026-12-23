@@ -2,9 +2,9 @@ import { Router } from "express";
 
 import * as readingController from "../controllers/reading.controller.js";
 
-import { requireAuth } from "../middleware/auth.middleware.js";
-
 import { validate } from "../middleware/validate.middleware.js";
+
+import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
 
 import {
   createReadingSchema,
@@ -16,7 +16,7 @@ import {
 const router = Router();
 
 // Every reading endpoint requires authentication.
-router.use(requireAuth);
+router.use(requireAuth, requireRole("PATIENT"));
 
 // Create reading
 router.post("/", validate(createReadingSchema), readingController.create);

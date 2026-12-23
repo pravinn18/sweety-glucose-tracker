@@ -37,6 +37,7 @@ export async function collectReminderSummary(
     const users = await db.user.findMany({
       where: lastUserId
         ? {
+            role: "PATIENT",
             id: {
               gt: lastUserId,
             },
@@ -52,6 +53,7 @@ export async function collectReminderSummary(
       },
 
       take: batchSize,
+      
     });
 
     if (users.length === 0) {

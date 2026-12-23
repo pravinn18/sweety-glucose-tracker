@@ -4,13 +4,15 @@ import {
   LayoutDashboard,
   ClipboardList,
   ChartNoAxesCombined,
+  Stethoscope,
+  Users,
   LogOut,
   X,
 } from "lucide-react";
 
 import Logo from "../ui/Logo";
 
-const navigation = [
+const patientNavigation = [
   {
     label: "Dashboard",
     path: "/dashboard",
@@ -26,10 +28,32 @@ const navigation = [
     path: "/reports",
     icon: ChartNoAxesCombined,
   },
+  {
+    label: "My Doctors",
+    path: "/my-doctors",
+    icon: Stethoscope,
+  },
+];
+
+const doctorNavigation = [
+  {
+    label: "My Patients",
+    path: "/doctor",
+    icon: Users,
+  },
 ];
 
 export default function Sidebar({ onClose, onLogout, loggingOut, user }) {
   const initial = user?.name?.trim()?.charAt(0)?.toUpperCase() || "U";
+
+  const isDoctor = user?.role === "DOCTOR";
+  const isPatient = user?.role === "PATIENT";
+
+  const navigation = isDoctor
+    ? doctorNavigation
+    : isPatient
+      ? patientNavigation
+      : [];
 
   return (
     <aside
@@ -67,7 +91,7 @@ export default function Sidebar({ onClose, onLogout, loggingOut, user }) {
             tracking-widest text-slate-400
           "
         >
-          Workspace
+          {isDoctor ? "Doctor Workspace" : "Patient Workspace"}
         </p>
 
         <div className="space-y-1.5">
@@ -125,6 +149,19 @@ export default function Sidebar({ onClose, onLogout, loggingOut, user }) {
             </p>
 
             <p className="truncate text-xs text-slate-500">{user?.email}</p>
+
+            {(isDoctor || isPatient) && (
+              <span
+                className="
+                  mt-1 inline-flex rounded-full
+                  bg-brand-50 px-2 py-0.5
+                  text-[10px] font-semibold
+                  text-brand-700
+                "
+              >
+                {isDoctor ? "Doctor" : "Patient"}
+              </span>
+            )}
           </div>
         </div>
 

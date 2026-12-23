@@ -9,6 +9,7 @@ export const publicUserSelect = {
   id: true,
   name: true,
   email: true,
+  role: true,
   createdAt: true,
 };
 
@@ -30,6 +31,7 @@ export const registerUser = async ({ name, email, password }) => {
         name,
         email,
         passwordHash,
+        role: "PATIENT",
       },
       select: publicUserSelect,
     });
@@ -59,12 +61,13 @@ export const loginUser = async ({ email, password }) => {
     throw new AppError("Invalid email or password.", 401);
   }
 
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    createdAt: user.createdAt,
-  };
+return {
+  id: user.id,
+  name: user.name,
+  email: user.email,
+  role: user.role,
+  createdAt: user.createdAt,
+};
 };
 
 export const getCurrentUser = async (userId) => {
