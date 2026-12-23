@@ -1,0 +1,227 @@
+import { useState } from "react";
+
+import { Link, useNavigate } from "react-router-dom";
+
+import { Mail, UserRound, ArrowRight } from "lucide-react";
+
+import { useAuth } from "../../hooks/useAuth";
+
+import { getErrorMessage } from "../../utils/error";
+
+import Input from "../../components/ui/Input";
+import Button from "../../components/ui/Button";
+import Alert from "../../components/ui/Alert";
+
+import PasswordInput from "../../components/auth/PasswordInput";
+
+export default function RegisterPage() {
+  const { register, login } = useAuth();
+
+  const navigate = useNavigate();
+
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+  });
+
+  const [errors, setErrors] = useState({});
+
+  const [error, setError] = useState("");
+
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setErrors((prev) => ({
+      ...prev,
+      [name]: "",
+    }));
+
+    setError("");
+  };
+
+  const validateForm = () => {
+    const nextErrors = {};
+
+    if (form.name.trim().length < 2) {
+      nextErrors.name = "Please enter at least 2 characters.";
+    }
+
+    if (form.name.trim().length > 100) {
+      nextErrors.name = "Name cannot exceed 100 characters.";
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      nextErrors.email = "Please enter a valid email address.";
+    }
+
+    if (form.password.length < 8) {
+      nextErrors.password = "Password must contain at least 8 characters.";
+    }
+
+    if (new TextEncoder().encode(form.password).length > 72) {
+      nextErrors.password = "Password cannot exceed 72 UTF-8 bytes.";
+    }
+
+    if (form.password !== form.confirmPassword) {
+      nextErrors.confirmPassword = "Passwords do not match.";
+    }
+
+    setErrors(nextErrors);
+
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    if (submitting) return;
+
+    setError("");
+
+    if (!validateForm()) return;
+
+    setSubmitting(true);
+
+    const payload = {
+      name: form.name.trim(),
+      email: form.email.trim().toLowerCase(),
+      password: form.password,
+    };
+
+    try {
+      await register(payload);
+
+      try {
+        await login({
+          email: payload.email,
+          password: payload.password,
+        });
+
+        navigate("/dashboard", {
+          replace: true,
+        });
+      } catch {
+        navigate("/login", {
+          replace: true,
+          state: {
+            message: "Account created successfully. Please sign in.",
+          },
+        });
+      }
+    } catch (error) {
+      setError(getErrorMessage(error, "Unable to create your account."));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div>
+      <div className="mb-7">
+        <h1
+          className="
+            text-3xl font-bold tracking-tight
+            text-slate-900
+          "
+        >
+          Create your account
+        </h1>
+
+        <p className="mt-2 text-sm text-slate-500">
+          Start your personal glucose tracking journey.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <Alert>{error}</Alert>
+
+        <Input
+          label="Full name"
+          name="name"
+          icon={UserRound}
+          placeholder="Enter your full name"
+          value={form.name}
+          onChange={handleChange}
+          error={errors.name}
+          autoComplete="name"
+          disabled={submitting}
+          maxLength={100}
+          required
+        />
+
+        <Input
+          label="Email address"
+          name="email"
+          type="email"
+          icon={Mail}
+          placeholder="you@example.com"
+          value={form.email}
+          onChange={handleChange}
+          error={errors.email}
+          autoComplete="email"
+          disabled={submitting}
+          required
+        />
+
+        <PasswordInput
+          label="Password"
+          name="password"
+          placeholder="Create a password"
+          value={form.password}
+          onChange={handleChange}
+          error={errors.password}
+          autoComplete="new-password"
+          disabled={submitting}
+          required
+        />
+
+        <p className="text-xs text-slate-500">Use at least 8 characters.</p>
+
+        <PasswordInput
+          label="Confirm password"
+          name="confirmPassword"
+          placeholder="Confirm your password"
+          value={form.confirmPassword}
+          onChange={handleChange}
+          error={errors.confirmPassword}
+          autoComplete="new-password"
+          disabled={submitting}
+          required
+        />
+
+        <Button type="submit" loading={submitting} className="mt-2 w-full">
+          {submitting ? "Creating account..." : "Create account"}
+
+          {!submitting && <ArrowRight size={17} />}
+        </Button>
+      </form>
+
+      <p
+        className="
+          mt-6 text-center text-sm
+          text-slate-500
+        "
+      >
+        Already have an account?{" "}
+        <Link
+          to="/login"
+          className="
+            font-semibold text-brand-700
+            hover:underline
+          "
+        >
+          Sign in
+        </Link>
+      </p>
+    </div>
+  );
+}
