@@ -1,592 +1,273 @@
 # Sweety — Blood Glucose Tracker
 
-Sweety is a full-stack web application that enables patients to
-record, manage and review their daily blood glucose readings.
-
-It provides personal glucose reports, interactive charts,
-consent-based doctor access, Redis caching and scheduled
-background reminder jobs.
-
-Developed as part of the Kenpath Junior Full Stack Developer
-– JavaScript & AI technical assignment.
+A full-stack web application for recording daily blood glucose readings, reviewing personal reports, and sharing report access with assigned doctors. Built for the Kenpath Junior Full Stack Developer – JavaScript & AI technical assignment.
 
 ## Features
 
-### Authentication and Authorization
+- **Authentication:** registration, login and logout, bcrypt password hashing, JWT HTTP-only cookies, protected routes and user-specific data isolation.
+- **Reading management:** create, view, edit and delete readings; paginated history and four predefined daily time slots.
+- **Reports:** daily, month-to-date and previous-month statistics, interactive charts and friendly empty states.
+- **Doctor access:** patients grant or revoke access; doctors view reports for assigned patients only. Public registration creates patient accounts.
 
-- User registration, login and logout.
-- Password hashing using bcrypt.
-- JWT authentication using HTTP-only cookies.
-- Protected API endpoints and frontend routes.
-- Role-based access control for patients and doctors.
-- User-specific data isolation.
+### Reading validation
 
-### Glucose Reading Management
+Each reading includes a date, a time slot and an integer glucose value in mg/dL. The supported slots are Morning (fasting), After breakfast, After lunch and After dinner.
 
-Patients can create, view, update and delete glucose readings.
+| Rule | Expected behavior |
+| --- | --- |
+| Required value | Reject missing glucose values |
+| Integer range | Accept only whole numbers from 40 to 600 mg/dL |
+| Unique slot | Allow one reading per user, date and slot |
+| Daily limit | Allow at most four readings per user per day |
+| Date | Reject future dates |
 
-Four predefined reading slots are supported:
+The frontend provides validation feedback; the API enforces the rules independently. A PostgreSQL composite unique constraint prevents duplicate slots, including concurrent inserts.
 
-1. Morning (fasting)
-2. After breakfast
-3. After lunch
-4. After dinner
+### Reports
 
-Validation rules:
+Each report includes the highest, lowest and average reading (rounded to one decimal place), reading count and an empty state when no data exists. Daily reports also list each reading and its slot.
 
-- Glucose value is required.
-- Values must be whole numbers between 40 and 600 mg/dL.
-- Only one reading per slot is allowed per day.
-- A maximum of four readings can be recorded per day.
-- Future dates are not allowed.
+| Report | Date range | Example for 24 Dec 2026 |
+| --- | --- | --- |
+| Daily | Selected date | 24 Dec 2026 |
+| Month-to-date | First day of the selected month through selected date | 1–24 Dec 2026 |
+| Monthly | Entire preceding calendar month | 1–30 Nov 2026 |
 
-Validation is implemented on both the frontend and backend.
-PostgreSQL constraints prevent duplicate reading slots.
+### Bonus features
 
-### Reports and Analytics
+| Bonus | Implementation |
+| --- | --- |
+| Pagination | Paginated reading history (`page`, `limit`) |
+| Charts | Recharts glucose trends |
+| Docker | Complete Docker Compose stack |
+| Frontend tests | Vitest and React Testing Library |
+| Redis | Report caching, expiration and invalidation on reading changes |
+| BullMQ | Scheduled reminder logs for patients with incomplete daily readings |
+| Doctor role | Consent-based, read-only access to assigned patient reports |
 
-Each report provides:
+## Technology stack
 
-- Highest glucose reading.
-- Lowest glucose reading.
-- Average glucose reading, rounded to one decimal place.
-- Total number of readings.
-- Interactive glucose trend charts.
-- Friendly empty states when no readings are available.
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, Vite, JavaScript, Tailwind CSS v4, React Router, Axios, Lucide React, Recharts |
+| Backend | Node.js, Express, Prisma ORM, Zod, bcrypt, JWT, Helmet |
+| Data and jobs | PostgreSQL, Redis, BullMQ |
+| Infrastructure | Docker Compose, Nginx |
+| Testing | Vitest, Supertest, React Testing Library |
 
-| Report | Date Range |
-|--------|------------|
-| Daily | Selected date |
-| Month-to-date | First day of the selected month to the selected date |
-| Monthly | Complete previous calendar month |
-
-Daily reports also display individual readings and their corresponding time slots.
-
-### Doctor Access
-
-- Patients can grant and revoke doctor access.
-- Doctors can view only patients assigned to them.
-- Doctors have read-only access to patient reports.
-- Doctors cannot modify or delete patient readings.
-- Public registration creates patient accounts only.
-- New doctor accounts can be provisioned through a trusted operator command.
-- Authorization is checked before cached reports are returned.
-
-## Bonus Features
-
-All seven optional assignment features have been implemented.
-
-| Feature | Implementation |
-|---------|----------------|
-| Pagination | Paginated glucose reading history |
-| Charts | Recharts glucose trend visualization |
-| Docker | Complete multi-container application setup |
-| Frontend testing | Vitest and React Testing Library |
-| Caching | Redis report caching and invalidation |
-| Background jobs | BullMQ scheduled reminder worker |
-| Doctor role | Consent-based patient report access |
-
-## Technology Stack
-
-### Frontend
-
-- React
-- Vite
-- JavaScript
-- Tailwind CSS v4
-- React Router
-- Axios
-- Lucide React
-- Recharts
-
-### Backend
-
-- Node.js
-- Express.js
-- Prisma ORM
-- PostgreSQL
-- Zod
-- bcrypt
-- JSON Web Tokens
-- Helmet
-
-### Infrastructure
-
-- Docker
-- Docker Compose
-- Nginx
-- Redis
-- BullMQ
-
-### Testing
-
-- Vitest
-- Supertest
-- React Testing Library
-
-## Application Architecture
+## Architecture
 
 ```mermaid
-flowchart TD
-    U[Patient / Doctor] --> F[React Frontend]
-    F --> N[Nginx API Proxy]
+flowchart LR
+    U[Patient or doctor] --> F[Browser / React]
+    F --> N[Nginx / API proxy]
     N --> A[Express REST API]
-
-    A --> M[Authentication and Authorization]
-    M --> S[Service Layer]
-
-    S --> P[Prisma ORM]
+    A --> S[Authentication, authorization and services]
+    S --> P[Prisma]
     P --> D[(PostgreSQL)]
-
-    S --> R[(Redis Report Cache)]
-
-    Q[(Redis Job Queue)] --> W[BullMQ Reminder Worker]
+    S --> C[(Redis report cache)]
+    W[BullMQ reminder worker] <--> Q[(Queue Redis)]
     W --> D
 ```
 
-PostgreSQL is the primary persistent data store.
+PostgreSQL is the primary data store. Redis report caching and the BullMQ queue run as separate services in Docker, keeping temporary report data separate from job state. The reminder worker queries PostgreSQL independently of the API.
 
-Redis is used for temporary report caching and background job
-management, not as a replacement for PostgreSQL.
-
-Separate Redis services are used for report caching and the
-BullMQ job queue.
-
-## Project Structure
-
-```text
-SWEETY/
-├── Backend/
-│   ├── prisma/
-│   │   ├── migrations/
-│   │   ├── schema.prisma
-│   │   ├── seed.js
-│   │   ├── seed-doctor.js
-│   │   └── create-doctor.js
-│   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── jobs/
-│   │   ├── middleware/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── utils/
-│   │   ├── validators/
-│   │   ├── app.js
-│   │   └── server.js
-│   ├── tests/
-│   ├── .env.example
-│   ├── Dockerfile
-│   └── package.json
-│
-├── Frontend/
-│   ├── src/
-│   │   ├── api/
-│   │   ├── components/
-│   │   ├── context/
-│   │   ├── hooks/
-│   │   ├── layouts/
-│   │   ├── pages/
-│   │   ├── routes/
-│   │   ├── services/
-│   │   ├── tests/
-│   │   └── utils/
-│   ├── .env.example
-│   ├── Dockerfile
-│   ├── nginx.conf
-│   └── package.json
-│
-├── .env.docker.example
-├── docker-compose.yml
-├── .gitignore
-└── README.md
-```
-
-## Getting Started
-
-Docker Compose is the recommended setup for reviewing
-the complete application.
+## Getting started (recommended: Docker Compose)
 
 ### Prerequisites
 
 - Git
-- Docker Desktop or Docker Engine
-- Docker Compose
-- Node.js and npm for local development
+- Docker Desktop or Docker Engine with Docker Compose
+- Node.js 24 and npm for development and frontend tests
 
-The project was developed using Node.js 24.
-
-### 1. Clone the Repository
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/pravinn18/sweety-glucose-tracker.git
-
 cd sweety-glucose-tracker
 ```
 
-### 2. Configure Environment Variables
+### 2. Configure the Docker environment
 
-Windows PowerShell:
+Copy the example configuration. On Windows PowerShell:
 
 ```powershell
 Copy-Item .env.docker.example .env.docker
 ```
 
-Linux or macOS:
+On Linux or macOS:
 
 ```bash
 cp .env.docker.example .env.docker
 ```
 
-Replace the placeholder database password and JWT secret
-in `.env.docker` with secure values.
+Edit `.env.docker`: set `DOCKER_DB_PASSWORD` to a strong URL-safe test database password and `DOCKER_JWT_SECRET` to a random secret of at least 32 characters. Review the other variables in the template. Keep the real environment file private.
 
-Use a URL-safe database password because the password is
-included in the PostgreSQL connection URL.
-
-Use a JWT secret of at least 32 characters.
-
-Do not commit real environment files or credentials.
-
-### 3. Start the Application
-
-Ensure Docker is running.
+### 3. Build and start services
 
 ```bash
 docker compose --env-file .env.docker up --build -d
-```
-
-Check container status:
-
-```bash
 docker compose --env-file .env.docker ps
 ```
 
-The application starts six services:
+Compose starts the frontend, Express API, PostgreSQL, report-cache Redis, queue Redis and BullMQ worker. The backend applies the committed Prisma migrations during startup.
 
-| Service | Responsibility |
-|---------|----------------|
-| frontend | React application served by Nginx |
-| backend | Express REST API |
-| db | PostgreSQL database |
-| redis | Report cache |
-| queue-redis | Background job queue |
-| worker | BullMQ reminder processing |
+Open **http://localhost:8080**. The database health endpoint is **http://localhost:8080/api/health/db**.
 
-Database migrations are applied during backend container startup.
-
-### 4. Create Demo Accounts
+### 4. Seed demonstration accounts
 
 ```bash
 docker compose --env-file .env.docker exec backend npm run db:seed
-
 docker compose --env-file .env.docker exec backend npm run db:seed:doctor
 ```
 
-### 5. Open the Application
+The patient seed creates a demo account with sample readings. The doctor seed creates the demo doctor. Both seeds are designed to be rerunnable without duplicating the seeded records.
 
-Application:
+| Account | Email | Default demo password |
+| --- | --- | --- |
+| Patient | `demo@sweety.example` | `SweetyDemo@123` |
+| Doctor | `doctor@sweety.example` | `SweetyDoctor@123` |
 
-http://localhost:8080
+These are local demonstration credentials only. Use configured seed passwords if overridden; never use these defaults in production.
 
-Database health endpoint:
+### 5. Demonstrate the doctor workflow
 
-http://localhost:8080/api/health/db
+1. Sign in as a patient and open **My Doctors**.
+2. Grant access to `doctor@sweety.example`.
+3. Sign in as the doctor in a separate browser session.
+4. Select the assigned patient and view daily, month-to-date or monthly reports.
+5. Revoke access from the patient account and refresh the doctor view. Subsequent report requests must be denied, including requests for cached reports.
 
-## Demo Accounts
-
-The following accounts are intended for local demonstration.
-
-| Role | Email | Default Demo Password |
-|------|-------|-----------------------|
-| Patient | demo@sweety.example | SweetyDemo@123 |
-| Doctor | doctor@sweety.example | SweetyDoctor@123 |
-
-If demo passwords are overridden in the environment,
-use the configured values instead.
-
-Demo account seed scripts can be rerun without intentionally
-creating duplicate accounts or readings.
-
-Do not use these credentials in production.
-
-## Doctor Access Workflow
-
-1. Sign in with the demo patient account.
-2. Navigate to My Doctors.
-3. Grant access using the doctor's registered email.
-4. Open a separate browser session.
-5. Sign in with the doctor account.
-6. Select an assigned patient.
-7. View the patient's glucose reports.
-
-The patient may revoke access at any time.
-Subsequent report requests are denied after revocation,
-including requests for previously cached reports.
-
-### Create Additional Doctor Accounts
-
-The development environment includes an interactive
-doctor provisioning command.
+To provision another doctor in the development environment:
 
 ```bash
 docker compose --env-file .env.docker exec backend npm run doctor:create
 ```
 
-The operator enters the doctor's name, email and password,
-then confirms account creation.
+Enter the name, email and password when prompted; password input is hidden. The command creates a new doctor account without promoting existing patient accounts. It is a trusted-operator development utility, not a professional identity verification system or public registration endpoint.
 
-The script validates inputs, hashes the password and assigns
-the DOCTOR role.
+### 6. Stop or restart safely
 
-Existing accounts are not automatically promoted to doctors.
+```bash
+docker compose --env-file .env.docker stop
+# Restart later:
+docker compose --env-file .env.docker up -d
+```
 
-This command is restricted to the development environment.
-It is not a public registration endpoint or a medical
-professional verification system.
+Avoid `docker compose down -v` unless intentionally removing the local database and other named volumes.
 
-## Local Development Without Docker
+## Local development (without Docker)
 
-Docker is recommended for the complete application,
-including both Redis services and the background worker.
+Docker is recommended for reviewing the complete application. For separate development processes, provide a reachable PostgreSQL database and the Redis connections required by the backend configuration. A hosted PostgreSQL database such as Neon may be used instead of local PostgreSQL.
 
-The frontend and backend can also be developed separately.
-
-### Backend Setup
+### Backend
 
 ```bash
 cd Backend
-
 npm ci
 ```
 
-Copy `.env.example` to `.env`.
-
-Configure the PostgreSQL connection URL and the remaining
-environment variables listed in the example file.
-
-A local PostgreSQL instance or a hosted PostgreSQL
-database such as Neon can be used.
-
-Generate Prisma Client and apply the migrations:
+Copy `Backend/.env.example` to `Backend/.env`. Set the database connection URL, JWT secret and remaining required configuration. Set `NODE_ENV=development` for demo seeding and configure `CLIENT_URL` to match the Vite frontend origin (normally `http://localhost:5173`). Review Redis and reminder settings in the template before starting the corresponding services.
 
 ```bash
 npx prisma generate
-
 npx prisma migrate deploy
-```
-
-Create demo accounts in the development database:
-
-```bash
 npm run db:seed
-
 npm run db:seed:doctor
-```
-
-Start the development server:
-
-```bash
 npm run dev
 ```
 
-Backend URL:
+The API runs on `http://localhost:5000`. If you have configured the queue Redis and want to run the reminder worker outside Docker, open another terminal in `Backend` and run `npm run worker:reminders`.
 
-http://localhost:5000
+### Frontend
 
-Configure the Redis connections according to the environment
-template if caching and background jobs are required outside Docker.
-
-### Frontend Setup
-
-Open a separate terminal:
+In a separate terminal, from the repository root:
 
 ```bash
 cd Frontend
-
 npm ci
 ```
 
-Copy `.env.example` to `.env`.
-
-Configure the API URL:
+Copy `Frontend/.env.example` to `Frontend/.env` and set the local API URL:
 
 ```env
 VITE_API_URL=http://localhost:5000/api
 ```
 
-Ensure the backend CLIENT_URL matches the frontend origin.
-
-Start the frontend:
-
 ```bash
 npm run dev
 ```
 
-Frontend URL:
+Open `http://localhost:5173` (or the port printed by Vite). Docker and a separately configured local or Neon database contain independent records; create and use demo accounts in the same environment.
 
-http://localhost:5173
+## Environment configuration
 
-The Docker PostgreSQL database and a separately configured
-development database contain independent data.
+| Template | Purpose |
+| --- | --- |
+| `Backend/.env.example` | Server, database, JWT, frontend origin, timezone, Redis and reminder configuration |
+| `Frontend/.env.example` | Frontend API URL |
+| `.env.docker.example` | Docker environment configuration |
 
-## Environment Configuration
+The example files document configurable variables. Replace development placeholders with appropriate local values; do not commit real `.env` or `.env.docker` files.
 
-The repository provides the following templates:
+## REST API
 
-| File | Purpose |
-|------|---------|
-| Backend/.env.example | Backend configuration |
-| Frontend/.env.example | Frontend API configuration |
-| .env.docker.example | Docker Compose configuration |
-
-Common configuration includes:
-
-- PostgreSQL connection URL.
-- JWT signing secret and expiration.
-- Backend port and application environment.
-- Frontend origin and API URL.
-- Application timezone.
-- Redis cache and queue connections.
-- Background reminder scheduling.
-
-Refer to the environment templates for the complete
-configuration variable names and defaults.
-
-Real secrets are excluded from version control.
-
-## REST API Endpoints
-
-All routes are prefixed with `/api`.
-
-### Authentication
+All paths below are relative to `/api`. Protected endpoints require an authenticated session and the appropriate role.
 
 | Method | Endpoint | Description |
-|--------|----------|-------------|
-| POST | /auth/register | Register a patient |
-| POST | /auth/login | Authenticate a user |
-| POST | /auth/logout | End the user session |
-| GET | /auth/me | Retrieve the authenticated user |
+| --- | --- | --- |
+| POST | `/auth/register` | Register a patient |
+| POST | `/auth/login` | Sign in |
+| POST | `/auth/logout` | End the session |
+| GET | `/auth/me` | Current user |
+| GET | `/readings?page=1&limit=20` | Paginated reading history |
+| POST | `/readings` | Create a reading |
+| PATCH | `/readings/:id` | Update a reading |
+| DELETE | `/readings/:id` | Delete a reading |
+| GET | `/reports/daily?date=2026-12-24` | Daily report |
+| GET | `/reports/mtd?date=2026-12-24` | Month-to-date report |
+| GET | `/reports/monthly?date=2026-12-24` | Previous-month report |
+| GET | `/patient/doctors` | List authorized doctors |
+| POST | `/patient/doctors` | Grant doctor access by email |
+| DELETE | `/patient/doctors/:doctorId` | Revoke doctor access |
+| GET | `/doctor/patients` | List assigned patients |
+| GET | `/doctor/patients/:patientId/reports/:type` | Read an assigned patient's report |
+| GET | `/health/db` | Database health check |
 
-### Glucose Readings
+## Database design
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | /readings | Retrieve reading history |
-| POST | /readings | Create a reading |
-| PATCH | /readings/:id | Update a reading |
-| DELETE | /readings/:id | Delete a reading |
+| Model | Responsibility | Important constraint |
+| --- | --- | --- |
+| `User` | Identity, hashed password and patient/doctor role | Unique email |
+| `Reading` | User, date, time slot and glucose value | Unique `(userId, date, slot)` |
+| `DoctorPatient` | Patient consent and doctor assignment | Unique `(doctorId, patientId)` |
 
-### Reports
+Prisma migrations and the schema are committed under `Backend/prisma/`. Patients may manage only their own readings. Doctor authorization checks the active assignment before returning a report, even when the report is cached.
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | /reports/daily | Daily report |
-| GET | /reports/mtd | Month-to-date report |
-| GET | /reports/monthly | Previous month report |
+## Redis cache and BullMQ worker
 
-Example:
+Report results are cached temporarily. Reading creation, updates and deletion invalidate the relevant report cache. The reminder worker is scheduled daily at 9:00 PM in the Asia/Kolkata timezone and logs incomplete daily reading slots. It does not send email, SMS or medical alerts.
 
-```http
-GET /api/reports/daily?date=2026-12-24
-```
-
-### Patient Doctor Management
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | /patient/doctors | List authorized doctors |
-| POST | /patient/doctors | Grant doctor access |
-| DELETE | /patient/doctors/:doctorId | Revoke doctor access |
-
-### Doctor Reports
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | /doctor/patients | List assigned patients |
-| GET | /doctor/patients/:patientId/reports/:type | Retrieve an assigned patient's report |
-
-## Database Design
-
-The main PostgreSQL models are:
-
-| Model | Responsibility |
-|-------|----------------|
-| User | Identity, hashed credentials and account role |
-| Reading | Glucose values, dates and daily time slots |
-| DoctorPatient | Patient consent and doctor assignments |
-
-The Reading model has a composite unique constraint on:
-
-```text
-userId + date + slot
-```
-
-This prevents duplicate readings for the same user,
-date and time slot, including concurrent requests.
-
-The DoctorPatient model has a composite unique constraint on:
-
-```text
-doctorId + patientId
-```
-
-This prevents duplicate doctor assignments.
-
-## Redis Report Caching
-
-Report results are cached in Redis to reduce repeated
-database queries.
-
-The report cache is invalidated when a patient's reading
-is created, updated or deleted.
-
-Cached data is temporary and expires according to the
-configured cache lifetime.
-
-Doctor authorization is checked before reading cached
-patient reports.
-
-## BullMQ Background Reminders
-
-Sweety includes a scheduled reminder worker that checks
-patients with incomplete daily glucose readings.
-
-Default schedule:
-
-- Every day at 9:00 PM.
-- Timezone: Asia/Kolkata.
-
-The reminder job produces application logs.
-It does not send emails, SMS messages or medical advice.
-
-Trigger a reminder manually:
+Run a reminder job manually:
 
 ```bash
 docker compose --env-file .env.docker exec worker npm run reminders:run
-```
-
-View worker logs:
-
-```bash
 docker compose --env-file .env.docker logs --tail=60 worker
 ```
 
-Verify Redis connections:
+Check Redis connectivity:
 
 ```bash
 docker compose --env-file .env.docker exec redis redis-cli PING
-
 docker compose --env-file .env.docker exec queue-redis redis-cli PING
 ```
 
-## Automated Testing
+## Automated testing
 
-The project includes 77 automated tests distributed
-across the backend and frontend.
+The project includes 77 automated tests across the following suites:
 
-| Test Suite | Tests |
-|------------|------:|
+| Suite | Tests |
+| --- | ---: |
 | Backend API integration | 20 |
 | Doctor authorization | 13 |
 | Redis report caching | 8 |
@@ -594,159 +275,84 @@ across the backend and frontend.
 | API health checks | 5 |
 | Frontend authentication | 8 |
 | Frontend reading form | 18 |
-| Total | 77 |
+| **Total** | **77** |
 
-### Run All Tests from the Project Root
+Tests cover authentication, reading CRUD and validation, user isolation, report calculations and date boundaries, doctor consent and revocation, cache behavior and reminder logic.
 
-With the local Docker environment running and frontend
-dependencies installed:
+### Run backend tests
 
-```bash
-npm test
-npm run lint
-npm run build
-```
-
-Individual test suites can also be executed using:
+Start the local Docker stack first. From the repository root:
 
 ```bash
-npm run test:backend
-npm run test:frontend
+docker compose --env-file .env.docker exec -T -e SWEETY_DOCKER_TESTS=1 backend npm test
 ```
 
-### Backend Tests
+Run database-dependent tests only against the local demonstration Docker environment. Never run integration tests against a database containing real patient information.
 
-Start the Docker environment before running the
-database-dependent integration tests.
+### Run frontend tests, lint and build
 
-```bash
-docker compose --env-file .env.docker exec -e SWEETY_DOCKER_TESTS=1 backend npm test
-```
-
-Backend test coverage includes:
-
-- Registration and authentication.
-- Password hashing.
-- HTTP-only authentication cookies.
-- Reading creation, updates and deletion.
-- Invalid glucose readings.
-- Duplicate reading slots.
-- Daily reading limits.
-- User-specific data isolation.
-- Report calculations and date boundaries.
-- Doctor authorization.
-- Patient consent and revocation.
-- Cache invalidation and expiration.
-- Background reminder logic.
-- Health endpoints.
-
-### Frontend Tests
+From the repository root:
 
 ```bash
 cd Frontend
-
 npm ci
-
 npm test
-```
-
-Frontend tests cover authentication state,
-session restoration, reading form validation,
-duplicate slots and API error handling.
-
-### Code Quality and Production Build
-
-```bash
 npm run lint
-
 npm run build
 ```
 
-Tests that require PostgreSQL and Redis should be executed
-in the dedicated local Docker environment, not against a
-database containing real patient information.
+## Project structure
 
-## Security Considerations
-
-Sweety implements:
-
-- bcrypt password hashing.
-- HTTP-only JWT authentication cookies.
-- Protected API endpoints.
-- Database-level uniqueness constraints.
-- Server-side input validation.
-- Role-based authorization.
-- Patient-level data isolation.
-- Consent-based doctor access.
-- Cache access authorization.
-- Environment-based secret configuration.
-
-This is a technical assignment and demonstration application.
-Additional security and privacy reviews are required
-before handling real medical information.
-
-## Stopping the Application
-
-Stop all containers while retaining persistent data:
-
-```bash
-docker compose --env-file .env.docker stop
+```text
+SWEETY/
+├── Backend/
+│   ├── prisma/                 # Schema, migrations and seed scripts
+│   ├── src/                    # API, middleware, services, validators and jobs
+│   ├── tests/                  # API integration and unit tests
+│   ├── .env.example
+│   └── Dockerfile
+├── Frontend/
+│   ├── src/                    # Pages, components, routes, services and tests
+│   ├── .env.example
+│   ├── Dockerfile
+│   └── nginx.conf
+├── screenshots/                # Application demonstration screenshots
+├── .env.docker.example
+├── docker-compose.yml
+├── package.json
+└── README.md
 ```
 
-Restart the application:
+## Screenshots
 
-```bash
-docker compose --env-file .env.docker up -d
-```
+[View application screenshots](./screenshots/).
 
-Avoid adding the `-v` flag to `docker compose down`
-unless intentionally deleting the local database
-and other named volumes.
+The screenshots demonstrate authentication, the patient dashboard, reading management and validation, report views, and doctor access using fictional demonstration data.
 
 ## Notes
 
 ### Assumptions
 
-- Glucose readings are stored as integer mg/dL values.
-- Each patient can record up to four readings per day.
-- The application uses the Asia/Kolkata timezone.
-- Monthly reports represent the complete previous month.
-- Doctors require explicit patient permission to access reports.
-- Doctor accounts are provisioned by a trusted operator.
-- Background reminders generate application logs.
+- Glucose readings use integer mg/dL values and date-only reading records.
+- The application interprets dates in Asia/Kolkata.
+- Daily readings are limited to four predefined slots, one reading per slot.
+- Monthly reports refer to the full previous calendar month.
+- Doctor accounts are provisioned by a trusted operator; patients manage report access explicitly.
+- Background reminders generate application logs rather than external notifications.
 
-### Future Improvements
+### Improvements with more time
 
-Given additional development time, the application could
-be improved with:
-
-- Automated CI/CD workflows.
-- Browser-based end-to-end tests.
-- Frontend code splitting and bundle optimization.
-- Verified doctor onboarding and administration.
-- Password recovery and email verification.
-- Audit logging and production monitoring.
-- Dependency audit remediation and security hardening.
-- Production deployment with managed infrastructure.
-
-## Screenshots
-
-Application screenshots can be found in the repository's
-screenshots directory once included.
+- Add browser-based end-to-end tests and automated continuous integration.
+- Optimize frontend bundle size with route-level code splitting.
+- Develop a verified doctor onboarding and administration process, audit logging and account recovery.
+- Review and remediate dependency audit findings and perform further security, privacy and operational testing before any production deployment.
 
 ## Disclaimer
 
-Sweety is a personal glucose tracking demonstration tool.
-It does not provide medical diagnosis, treatment recommendations
-or emergency monitoring.
+Sweety is a technical assignment and demonstration tool for personal glucose tracking. It is not a medical device and does not provide diagnosis, treatment recommendations or emergency monitoring. Additional security and privacy reviews are required before handling real patient data.
 
 ## Author
 
-**Pravin Kumar**
+**Pravin Kumar** — B.E. Computer Science and Engineering
 
-Full Stack Developer | B.E. Computer Science and Engineering
-
-GitHub: https://github.com/pravinn18
-
-Repository:
-https://github.com/pravinn18/sweety-glucose-tracker
+[GitHub profile](https://github.com/pravinn18) · [Project repository](https://github.com/pravinn18/sweety-glucose-tracker)
