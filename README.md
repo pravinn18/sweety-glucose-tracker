@@ -1,6 +1,6 @@
 # Sweety — Blood Glucose Tracker
 
-A full-stack web application for recording daily blood glucose readings, reviewing personal reports, and sharing report access with assigned doctors. Built for the Kenpath Junior Full Stack Developer – JavaScript & AI technical assignment.
+Sweety is a full-stack glucose tracking application that helps patients organize daily blood glucose readings, review trends and statistical reports, and share read-only report access with assigned doctors. It combines a responsive React interface with a PostgreSQL-backed REST API, Redis caching, scheduled background jobs and a reproducible Docker-based development environment.
 
 ## Features
 
@@ -33,9 +33,9 @@ Each report includes the highest, lowest and average reading (rounded to one dec
 | Month-to-date | First day of the selected month through selected date | 1–24 Dec 2026 |
 | Monthly | Entire preceding calendar month | 1–30 Nov 2026 |
 
-### Bonus features
+### Engineering capabilities
 
-| Bonus | Implementation |
+| Capability | Implementation |
 | --- | --- |
 | Pagination | Paginated reading history (`page`, `limit`) |
 | Charts | Recharts glucose trends |
@@ -71,6 +71,43 @@ flowchart LR
 ```
 
 PostgreSQL is the primary data store. Redis report caching and the BullMQ queue run as separate services in Docker, keeping temporary report data separate from job state. The reminder worker queries PostgreSQL independently of the API.
+
+## Application workflow
+
+### Patient workflow
+
+1. Register with a name, email and password, then sign in. The API hashes the password with bcrypt and issues an HTTP-only JWT cookie when authentication succeeds.
+2. Open the dashboard to see the current day's statistics, glucose trend and completed reading slots.
+3. Add, view, edit or delete a reading. The API independently checks the authenticated user, date, slot and glucose value before Prisma writes to PostgreSQL. Database uniqueness prevents duplicate daily slots.
+4. Open Reports to select a date and view daily, month-to-date or previous-month statistics and charts.
+5. Grant or revoke a registered doctor's report access through My Doctors.
+
+### Doctor workflow
+
+1. A trusted operator provisions a doctor account; public signup cannot assign the doctor role.
+2. The doctor signs in through the same authentication interface and opens their assigned-patient dashboard.
+3. The doctor selects a patient and requests a report. The API verifies both the doctor role and an active patient assignment before accessing report data or the cache.
+4. The doctor has read-only report access. After revocation, new requests from that doctor for the patient's reports are denied without changing the patient's readings.
+
+### Report and cache workflow
+
+```mermaid
+flowchart TD
+    R[Request report and selected date] --> A{Authorized?}
+    A -->|No| X[Reject request]
+    A -->|Yes| C{Cached report available?}
+    C -->|Yes| S[Return report]
+    C -->|No| D[Query PostgreSQL for date range]
+    D --> G[Calculate statistics and chart data]
+    G --> K[Cache result temporarily]
+    K --> S
+    M[Create, edit or delete reading] --> P[Persist change]
+    P --> I[Invalidate affected report cache]
+```
+
+### Background job workflow
+
+The BullMQ worker schedules a daily reminder job at 9:00 PM Asia/Kolkata time. It retrieves patient accounts and their reading counts from PostgreSQL, records a reminder log for incomplete daily slots, and tracks job completion through the Redis queue. Reminder processing is independent of interactive API requests.
 
 ## Getting started (recommended: Docker Compose)
 
@@ -327,7 +364,7 @@ SWEETY/
 
 [View application screenshots](./screenshots/).
 
-The screenshots demonstrate authentication, the patient dashboard, reading management and validation, report views, and doctor access using fictional demonstration data.
+The screenshots demonstrate application workflows using fictional demonstration data.
 
 ## Notes
 
@@ -349,7 +386,7 @@ The screenshots demonstrate authentication, the patient dashboard, reading manag
 
 ## Disclaimer
 
-Sweety is a technical assignment and demonstration tool for personal glucose tracking. It is not a medical device and does not provide diagnosis, treatment recommendations or emergency monitoring. Additional security and privacy reviews are required before handling real patient data.
+Sweety is a demonstration application for personal glucose tracking. It is not a medical device and does not provide diagnosis, treatment recommendations or emergency monitoring. Additional security and privacy reviews are required before handling real patient data.
 
 ## Author
 
