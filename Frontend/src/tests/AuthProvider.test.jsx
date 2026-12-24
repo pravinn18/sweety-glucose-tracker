@@ -12,7 +12,6 @@ import { AuthContext } from "../context/auth.context";
 
 import { authService } from "../services/auth.service";
 
-// Mock the authentication API
 vi.mock("../services/auth.service", () => ({
   authService: {
     getMe: vi.fn(),
@@ -32,8 +31,6 @@ const credentials = {
   email: demoUser.email,
   password: "TestPassword@123",
 };
-
-// Component used to observe the real AuthProvider
 function AuthTestConsumer() {
   const {
     user,
@@ -98,7 +95,6 @@ function AuthTestConsumer() {
   );
 }
 
-// Reusable render function
 function renderAuthProvider() {
   return render(
     <AuthProvider>

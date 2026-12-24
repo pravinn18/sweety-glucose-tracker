@@ -23,12 +23,10 @@ let queue;
 
 let shuttingDown = false;
 
-// Avoid printing actual user IDs in reminder logs.
 function getAccountReference(userId) {
   return createHash("sha256").update(userId).digest("hex").slice(0, 12);
 }
 
-// Process one background reminder job.
 async function processReminder(job) {
   if (job.name !== REMINDER_JOB) {
     throw new Error("Unknown reminder job.");
@@ -57,7 +55,6 @@ async function processReminder(job) {
   return summary;
 }
 
-// Start the queue, scheduler and worker.
 async function startWorker() {
   await prisma.$connect();
 
@@ -70,8 +67,6 @@ async function startWorker() {
   });
 
   await queue.waitUntilReady();
-
-  // The same scheduler ID is reused on restart.
   await queue.upsertJobScheduler(
     REMINDER_SCHEDULER,
 
@@ -126,7 +121,6 @@ async function startWorker() {
   console.log(`Reminder timezone: ${env.APP_TIMEZONE}`);
 }
 
-// Graceful shutdown
 async function shutdown(signal, exitCode = 0) {
   if (shuttingDown) return;
 

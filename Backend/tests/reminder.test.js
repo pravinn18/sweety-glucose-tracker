@@ -5,10 +5,6 @@ import {
   collectReminderSummary,
 } from "../src/utils/reminder.js";
 
-/**
- * Creates a mock Prisma client.
- * No real database connection is required.
- */
 function createMockPrisma(users, readingCounts = {}) {
   return {
     user: {

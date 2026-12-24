@@ -13,8 +13,6 @@ import {
   serializeReading,
 } from "../utils/reading.js";
 
-// Retry serializable transactions when concurrent
-// requests cause a database write conflict.
 const runTransaction = async (callback) => {
   const maxAttempts = 3;
 
@@ -40,8 +38,6 @@ const runTransaction = async (callback) => {
   }
 };
 
-// Check the maximum daily reading limit
-// and duplicate time slots.
 const checkReadingRules = async (db, { userId, date, slot, excludeId }) => {
   const where = {
     userId,
@@ -73,8 +69,6 @@ const checkReadingRules = async (db, { userId, date, slot, excludeId }) => {
     throw new AppError(getDuplicateSlotMessage(slot), 409);
   }
 };
-
-// CREATE
 export const createReading = async (userId, input) => {
   const date = toDatabaseDate(input.date);
 
@@ -108,7 +102,6 @@ export const createReading = async (userId, input) => {
   }
 };
 
-// READ ALL
 export const getReadings = async (userId, { date, page = 1, limit = 20 }) => {
   const where = {
     userId,
@@ -156,7 +149,6 @@ export const getReadings = async (userId, { date, page = 1, limit = 20 }) => {
   };
 };
 
-// READ ONE
 export const getReadingById = async (userId, readingId) => {
   const reading = await prisma.reading.findFirst({
     where: {
@@ -171,8 +163,6 @@ export const getReadingById = async (userId, readingId) => {
 
   return serializeReading(reading);
 };
-
-// UPDATE
 export const updateReading = async (userId, readingId, input) => {
   const reading = await runTransaction(async (tx) => {
     const existingReading = await tx.reading.findFirst({
@@ -233,7 +223,6 @@ export const updateReading = async (userId, readingId, input) => {
   return serializeReading(reading);
 };
 
-// DELETE
 export const deleteReading = async (userId, readingId) => {
   const result = await prisma.reading.deleteMany({
     where: {

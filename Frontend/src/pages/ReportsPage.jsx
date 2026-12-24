@@ -47,7 +47,6 @@ export default function ReportsPage({ patientId = null, patientName = "" }) {
 
   const isDoctorView = Boolean(patientId);
 
-  // Select the API depending on the current workspace.
   const reportPath = isDoctorView
     ? doctorService.getReportPath(patientId, type, date)
     : reportService.getPath(type, date);
@@ -72,7 +71,6 @@ export default function ReportsPage({ patientId = null, patientName = "" }) {
         </p>
       </div>
 
-      {/* Report filters */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -190,7 +188,6 @@ export default function ReportsPage({ patientId = null, patientName = "" }) {
             />
           )}
 
-          {/* Individual daily readings */}
           {type === "daily" && report.hasData && (
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
               <div className="border-b border-slate-100 p-5">

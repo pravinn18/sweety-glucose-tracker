@@ -23,14 +23,10 @@ export const getReportDateRange = (type, selectedDate) => {
       break;
 
     case REPORT_TYPES.MONTHLY:
-      // Move to the first day of the selected month.
       startDate.setUTCDate(1);
 
-      // Move to the first day of the previous month.
       startDate.setUTCMonth(startDate.getUTCMonth() - 1);
 
-      // Day zero means the last day
-      // of the previous month.
       endDate.setUTCDate(0);
 
       break;

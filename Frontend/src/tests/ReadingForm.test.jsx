@@ -16,7 +16,6 @@ import { AuthContext } from "../context/auth.context";
 
 import api from "../api/axios";
 
-// Mock Axios instead of the reading service
 vi.mock("../api/axios", () => ({
   default: {
     get: vi.fn(),
@@ -57,8 +56,6 @@ const fullDayReadings = [
     value: 120,
   },
 ];
-
-// Simulate a real Axios GET response
 function mockAvailability(readings = []) {
   api.get.mockResolvedValue({
     data: {
@@ -73,8 +70,6 @@ function mockAvailability(readings = []) {
     },
   });
 }
-
-// Render the real ReadingForm with authentication context
 async function renderReadingForm({
   reading = null,
   availabilityFailed = false,
@@ -114,8 +109,6 @@ async function renderReadingForm({
       />
     </AuthContext.Provider>,
   );
-
-  // Wait until the real useApiData hook finishes
   if (availabilityFailed) {
     await screen.findByText(/slot availability is unavailable/i);
   } else {
@@ -148,7 +141,6 @@ async function renderReadingForm({
   };
 }
 
-// Reset mocked API responses before each test
 beforeEach(() => {
   vi.resetAllMocks();
 
@@ -182,7 +174,7 @@ beforeEach(() => {
 });
 
 describe("ReadingForm", () => {
-  // TEST 1: Rendering
+ 
 
   it("renders the date, glucose input and four time slots", async () => {
     const { dateInput, slotInput, valueInput, submitButton } =
@@ -206,8 +198,6 @@ describe("ReadingForm", () => {
       }),
     );
   });
-
-  // TESTS 2–5: Glucose value validation
 
   it.each([
     ["", "Please enter a glucose value."],
@@ -234,7 +224,6 @@ describe("ReadingForm", () => {
     },
   );
 
-  // TEST 6: Required date
 
   it("rejects an empty reading date", async () => {
     const { user, dateInput, valueInput, submitButton } =
@@ -261,7 +250,6 @@ describe("ReadingForm", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  // TEST 7: Future date validation
 
   it("rejects future reading dates", async () => {
     const { user, dateInput, valueInput, submitButton } =
@@ -287,8 +275,6 @@ describe("ReadingForm", () => {
 
     expect(api.post).not.toHaveBeenCalled();
   });
-
-  // TESTS 8–10: Valid readings and boundaries
 
   it.each([40, 120, 600])(
     "successfully submits glucose value %s",
@@ -328,7 +314,6 @@ describe("ReadingForm", () => {
     },
   );
 
-  // TEST 11: Local duplicate-slot validation
 
   it("rejects a slot that already has a reading", async () => {
     mockAvailability([existingReading]);
@@ -363,7 +348,6 @@ describe("ReadingForm", () => {
     expect(onSaved).not.toHaveBeenCalled();
   });
 
-  // TEST 12: Maximum four readings
 
   it("prevents adding a fifth daily reading", async () => {
     mockAvailability(fullDayReadings);
@@ -385,7 +369,6 @@ describe("ReadingForm", () => {
     expect(api.post).not.toHaveBeenCalled();
   });
 
-  // TESTS 13–14: Backend validation errors
 
   it.each([
     "You already have an After lunch reading for this date.",
@@ -425,9 +408,6 @@ describe("ReadingForm", () => {
       expect(onSaved).not.toHaveBeenCalled();
     },
   );
-
-  // TEST 15: Edit a reading on a full day
-
   it("allows editing an existing reading even when all four slots are occupied", async () => {
     mockAvailability(fullDayReadings);
 
@@ -472,8 +452,6 @@ describe("ReadingForm", () => {
     });
   });
 
-  // TEST 16: Cancel editing
-
   it("cancels editing without saving changes", async () => {
     const { user, onCancel } = await renderReadingForm({
       reading: existingReading,
@@ -492,7 +470,6 @@ describe("ReadingForm", () => {
     expect(api.patch).not.toHaveBeenCalled();
   });
 
-  // TEST 17: Expired authentication
 
   it("refreshes the session when the backend returns 401", async () => {
     api.post.mockRejectedValue({
@@ -522,8 +499,6 @@ describe("ReadingForm", () => {
 
     expect(onSaved).not.toHaveBeenCalled();
   });
-
-  // TEST 18: Slot availability unavailable
 
   it("allows the server to validate readings when slot availability cannot be retrieved", async () => {
     api.get.mockRejectedValue({

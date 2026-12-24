@@ -65,7 +65,7 @@ export default function AppLayout() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      {/* Desktop sidebar */}
+     
       <div
         className="
           fixed inset-y-0 left-0 z-30
@@ -75,7 +75,6 @@ export default function AppLayout() {
         <Sidebar {...sidebarProps} />
       </div>
 
-      {/* Mobile sidebar */}
       {sidebarOpen && (
         <div
           className="
@@ -97,7 +96,6 @@ export default function AppLayout() {
         </div>
       )}
 
-      {/* Main content */}
       <div className="min-h-screen lg:pl-64">
         <Header onMenuClick={() => setSidebarOpen(true)} />
 

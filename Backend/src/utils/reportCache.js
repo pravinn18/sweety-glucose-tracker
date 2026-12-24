@@ -2,8 +2,6 @@ import { randomUUID } from "node:crypto";
 
 export const reportCacheKey = (userId) => `sweety:reports:v1:${userId}`;
 
-// Atomically retrieve the generation and requested report.
-// Create a new expiring hash if it does not already exist.
 const READ_REPORT_SCRIPT = `
 local generation = redis.call(
   "HGET", KEYS[1], "_generation"
@@ -28,8 +26,6 @@ local cached = redis.call(
 return { generation, cached or false }
 `;
 
-// Store the report only if its original generation
-// still exists and has not changed.
 const WRITE_REPORT_SCRIPT = `
 local generation = redis.call(
   "HGET", KEYS[1], "_generation"
@@ -53,14 +49,11 @@ export function createReportCache(client, ttlSeconds = 60) {
 
   const canUseCache = () => isConnected() && Date.now() >= bypassUntil;
 
-  // Temporarily bypass Redis following an error.
-  // This allows old cached entries to expire.
   const temporarilyBypassCache = () => {
     bypassUntil = Math.max(bypassUntil, Date.now() + ttlSeconds * 1000);
   };
 
   async function getOrLoad(userId, type, selectedDate, load) {
-    // No Redis or temporary cache failure
     if (!canUseCache()) {
       return load();
     }
@@ -71,7 +64,6 @@ export function createReportCache(client, ttlSeconds = 60) {
 
     let generation;
 
-    // Step 1: Check Redis
     try {
       const result = await client.eval(
         READ_REPORT_SCRIPT,
@@ -95,10 +87,8 @@ export function createReportCache(client, ttlSeconds = 60) {
       return load();
     }
 
-    // Step 2: Cache miss — calculate using PostgreSQL
     const report = await load();
 
-    // Step 3: Cache the newly generated report
     if (generation && canUseCache()) {
       try {
         await client.eval(
@@ -110,8 +100,6 @@ export function createReportCache(client, ttlSeconds = 60) {
           JSON.stringify(report),
         );
       } catch {
-        // Return the valid database result even
-        // when storing it in Redis fails.
         temporarilyBypassCache();
       }
     }
@@ -120,7 +108,6 @@ export function createReportCache(client, ttlSeconds = 60) {
   }
 
   async function invalidate(userId) {
-    // Redis is not configured
     if (!client) return;
 
     if (!isConnected()) {
@@ -132,9 +119,6 @@ export function createReportCache(client, ttlSeconds = 60) {
     try {
       await client.del(reportCacheKey(userId));
     } catch {
-      // A database write has already succeeded.
-      // Do not reject that successful operation
-      // because the optional cache is unavailable.
       temporarilyBypassCache();
     }
   }

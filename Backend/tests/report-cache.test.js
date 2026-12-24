@@ -10,7 +10,6 @@ const enabled = process.env.SWEETY_DOCKER_TESTS === "1";
 
 const DATE = "2024-03-15";
 
-// These tests do not require Redis.
 describe("Report cache fallback", () => {
   it("uses PostgreSQL when Redis is disabled", async () => {
     const cache = createReportCache(null);
@@ -87,7 +86,6 @@ describe("Report cache fallback", () => {
   });
 });
 
-// These tests use the actual Docker Redis service.
 describe.skipIf(!enabled)(
   "Docker Redis report caching",
 
@@ -262,10 +260,8 @@ describe.skipIf(!enabled)(
         },
       );
 
-      // Wait until the older report has a generation.
       await started;
 
-      // Simulate a successful reading modification.
       await cache.invalidate(userId);
 
       const fresh = await cache.getOrLoad(userId, "daily", DATE, async () => ({
@@ -274,7 +270,6 @@ describe.skipIf(!enabled)(
 
       expect(fresh.avg).toBe(150);
 
-      // The original request finishes later.
       finishOldRequest({ avg: 100 });
 
       await oldRequest;
@@ -283,7 +278,6 @@ describe.skipIf(!enabled)(
         avg: 999,
       }));
 
-      // The fresh cache must remain unchanged.
       expect(result.avg).toBe(150);
     });
 
@@ -307,7 +301,6 @@ describe.skipIf(!enabled)(
 
       expect(await client.exists(reportCacheKey(userId))).toBe(1);
 
-      // Wait for Redis expiration.
       await new Promise((resolve) => {
         setTimeout(resolve, 1300);
       });

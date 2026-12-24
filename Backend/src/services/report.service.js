@@ -23,7 +23,6 @@ const REPORT_MESSAGES = {
   monthly: "No readings found for the previous month.",
 };
 
-// Existing PostgreSQL report calculation
 const calculateReport = async (userId, type, selectedDate) => {
   const { startDate, endDate } = getReportDateRange(type, selectedDate);
 
@@ -112,7 +111,6 @@ const calculateReport = async (userId, type, selectedDate) => {
   };
 };
 
-// Public report service with caching
 export const getReport = async (userId, type, selectedDate) => {
   return reportCache.getOrLoad(
     userId,

@@ -29,7 +29,6 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  // Handle form changes
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -47,7 +46,6 @@ export default function RegisterPage() {
     setError("");
   };
 
-  // Validate registration form
 
   const validateForm = () => {
     const nextErrors = {};
@@ -81,7 +79,6 @@ export default function RegisterPage() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  // Register user
 
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -130,7 +127,7 @@ export default function RegisterPage() {
 
   return (
     <div className="w-full min-w-0">
-      {/* Page heading */}
+    
 
       <div
         className="
@@ -148,7 +145,6 @@ export default function RegisterPage() {
         </h1>
       </div>
 
-      {/* Registration form */}
 
       <form
         onSubmit={handleSubmit}
@@ -160,11 +156,9 @@ export default function RegisterPage() {
           [@media(max-height:750px)]:space-y-3
         "
       >
-        {/* API error */}
 
         {error && <Alert>{error}</Alert>}
 
-        {/* Full name */}
 
         <Input
           label="Full name"
@@ -180,7 +174,6 @@ export default function RegisterPage() {
           required
         />
 
-        {/* Email address */}
 
         <Input
           label="Email address"
@@ -196,7 +189,6 @@ export default function RegisterPage() {
           required
         />
 
-        {/* Password */}
 
         <div className="space-y-1.5">
           <PasswordInput
@@ -216,7 +208,6 @@ export default function RegisterPage() {
           )}
         </div>
 
-        {/* Confirm password */}
 
         <PasswordInput
           label="Confirm password"
@@ -230,7 +221,6 @@ export default function RegisterPage() {
           required
         />
 
-        {/* Submit button */}
 
         <div className="pt-1">
           <Button type="submit" loading={submitting} className="w-full">
@@ -240,8 +230,6 @@ export default function RegisterPage() {
           </Button>
         </div>
       </form>
-
-      {/* Login link */}
 
       <div
         className="

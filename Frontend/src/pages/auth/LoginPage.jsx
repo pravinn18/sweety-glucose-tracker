@@ -82,7 +82,7 @@ export default function LoginPage() {
 
   return (
     <div className="w-full">
-      {/* Page heading */}
+     
 
       <div className="mb-7 sm:mb-8">
         <h1
@@ -95,7 +95,6 @@ export default function LoginPage() {
         </h1>
       </div>
 
-      {/* Registration success message */}
 
       {location.state?.message && (
         <div className="mb-5">
@@ -103,7 +102,6 @@ export default function LoginPage() {
         </div>
       )}
 
-      {/* Login form */}
 
       <form
         onSubmit={handleSubmit}
@@ -145,7 +143,6 @@ export default function LoginPage() {
         </div>
       </form>
 
-      {/* Registration link */}
 
       <div className="mt-7 border-t border-slate-100 pt-6">
         <p

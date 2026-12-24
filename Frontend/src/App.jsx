@@ -25,7 +25,6 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-      {/* Public routes */}
       <Route element={<PublicRoute />}>
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<LoginPage />} />
@@ -34,10 +33,9 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* Authenticated application routes */}
       <Route element={<ProtectedRoute />}>
         <Route element={<AppLayout />}>
-          {/* Patient workspace */}
+       
           <Route element={<RoleRoute role="PATIENT" />}>
             <Route path="/dashboard" element={<DashboardPage />} />
 
@@ -48,7 +46,6 @@ export default function App() {
             <Route path="/my-doctors" element={<MyDoctorsPage />} />
           </Route>
 
-          {/* Doctor workspace */}
           <Route element={<RoleRoute role="DOCTOR" />}>
             <Route path="/doctor" element={<DoctorDashboardPage />} />
 
@@ -60,7 +57,6 @@ export default function App() {
         </Route>
       </Route>
 
-      {/* Unknown routes */}
       <Route path="*" element={<NotFoundPage />} />
     </Routes>
   );

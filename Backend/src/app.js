@@ -67,26 +67,21 @@ app.get("/", (req, res) => {
     message: "Welcome to Sweety API",
   });
 });
-
-// Health APIs
 app.use("/api/health", healthRoutes);
 
-// Authentication APIs
 app.use("/api/auth", authRoutes);
 
-// Glucose reading APIs
 app.use("/api/readings", readingRoutes);
 
-// Reports and analytics APIs
+
 app.use("/api/reports", reportRoutes);
 
-// Patient management of doctor access
+
 app.use("/api/patient", patientRoutes);
 
-// Doctor dashboard and authorized reports
 app.use("/api/doctor", doctorRoutes);
 
-// Global error handling
+
 app.use(notFound);
 app.use(errorHandler);
 

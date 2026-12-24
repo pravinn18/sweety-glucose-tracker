@@ -32,7 +32,6 @@ let agentB;
 
 let userA;
 
-// Ensure tests cannot run against the Neon database
 async function verifyDockerDatabase() {
   const databaseUrl = new URL(process.env.DATABASE_URL || "");
 
@@ -56,7 +55,6 @@ async function verifyDockerDatabase() {
   }
 }
 
-// Register and authenticate a temporary user
 async function createTestUser(agent, name) {
   const email = `test-${randomUUID()}@sweety.example`;
 
@@ -93,7 +91,6 @@ async function createTestUser(agent, name) {
   };
 }
 
-// Add a reading
 function addReading(agent, date, slot, value) {
   return agent.post("/api/readings").set("Origin", ORIGIN).send({
     date,
@@ -102,7 +99,6 @@ function addReading(agent, date, slot, value) {
   });
 }
 
-// Retrieve and validate report statistics
 function expectStatistics(report, expected) {
   expect(report.statistics.count).toBe(expected.count);
 
@@ -113,7 +109,6 @@ function expectStatistics(report, expected) {
   expect(Number(report.statistics.avg)).toBe(expected.avg);
 }
 
-// Skip mutation tests outside Docker
 describe.skipIf(!enabled)(
   "Sweety API integration",
 
@@ -133,8 +128,6 @@ describe.skipIf(!enabled)(
       if (!prisma) return;
 
       try {
-        // Delete only the exact users created by this suite.
-        // Their readings are removed by the cascade relation.
         for (const user of createdUsers) {
           await prisma.user.deleteMany({
             where: {
@@ -147,8 +140,6 @@ describe.skipIf(!enabled)(
         await prisma.$disconnect();
       }
     });
-
-    // AUTHENTICATION
 
     it("stores a hashed password", async () => {
       const storedUser = await prisma.user.findUnique({
@@ -206,7 +197,6 @@ describe.skipIf(!enabled)(
       expect(cookies.some((cookie) => /HttpOnly/i.test(cookie))).toBe(true);
     });
 
-    // READING CRUD
 
     it("creates, retrieves, updates and deletes a reading", async () => {
       const created = await addReading(
@@ -251,7 +241,6 @@ describe.skipIf(!enabled)(
       expect(missing.status).toBe(404);
     });
 
-    // VALIDATION
 
     it.each([
       [
@@ -370,7 +359,6 @@ describe.skipIf(!enabled)(
       ).toHaveLength(1);
     });
 
-    // USER ISOLATION
 
     it("prevents users from accessing another user's reading", async () => {
       const created = await addReading(
@@ -420,28 +408,21 @@ describe.skipIf(!enabled)(
       ).toBe(false);
     });
 
-    // REPORT CALCULATIONS
 
     it("calculates daily, MTD and previous-month reports correctly", async () => {
       const fixtures = [
-        // Outside previous month
         ["2024-01-31", slots[0], 400],
 
-        // Previous month, including leap day
         ["2024-02-01", slots[0], 90],
         ["2024-02-29", slots[1], 160],
         ["2024-02-29", slots[2], 125],
 
-        // Beginning of selected month
         ["2024-03-01", slots[0], 90],
 
-        // Selected date
         ["2024-03-15", slots[0], 95],
         ["2024-03-15", slots[1], 138],
         ["2024-03-15", slots[2], 152],
         ["2024-03-15", slots[3], 121],
-
-        // After selected date
         ["2024-03-16", slots[0], 500],
       ];
 
@@ -451,7 +432,6 @@ describe.skipIf(!enabled)(
         expect(response.status).toBe(201);
       }
 
-      // Another user's reading must not affect reports.
       const other = await addReading(agentB, "2024-03-15", slots[0], 600);
 
       expect(other.status).toBe(201);
@@ -545,8 +525,6 @@ describe.skipIf(!enabled)(
 
         "/api/reports/monthly?date=2024-09-15",
       ];
-
-      // Populate empty caches
       for (const path of reportPaths) {
         const response = await agentA.get(path);
 
@@ -555,14 +533,12 @@ describe.skipIf(!enabled)(
         expect(response.body.data.statistics.count).toBe(0);
       }
 
-      // Create a reading
       const created = await addReading(agentA, date, "MORNING_FASTING", 100);
 
       expect(created.status).toBe(201);
 
       const id = created.body.data.id;
 
-      // Every report must reflect the created reading
       for (const path of reportPaths) {
         const response = await agentA.get(path);
 
@@ -573,7 +549,6 @@ describe.skipIf(!enabled)(
         expect(Number(response.body.data.statistics.avg)).toBe(100);
       }
 
-      // Update the reading
       const updated = await agentA
         .patch(`/api/readings/${id}`)
         .set("Origin", ORIGIN)
@@ -584,8 +559,6 @@ describe.skipIf(!enabled)(
         });
 
       expect(updated.status).toBe(200);
-
-      // Every report must reflect the updated value
       for (const path of reportPaths) {
         const response = await agentA.get(path);
 
@@ -594,14 +567,12 @@ describe.skipIf(!enabled)(
         expect(Number(response.body.data.statistics.avg)).toBe(150);
       }
 
-      // Delete the reading
       const removed = await agentA
         .delete(`/api/readings/${id}`)
         .set("Origin", ORIGIN);
 
       expect([200, 204]).toContain(removed.status);
 
-      // Every report must become empty
       for (const path of reportPaths) {
         const response = await agentA.get(path);
 
@@ -613,7 +584,6 @@ describe.skipIf(!enabled)(
       }
     });
 
-    // LOGOUT
 
     it("clears the authenticated session on logout", async () => {
       const session = request.agent(BASE_URL);

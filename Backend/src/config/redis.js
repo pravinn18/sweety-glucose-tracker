@@ -44,8 +44,6 @@ export const connectRedis = () => {
   }
 
   void redis.connect().catch(() => {
-    // Redis is optional.
-    // ioredis can retry the connection automatically.
   });
 };
 

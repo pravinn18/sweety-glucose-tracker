@@ -17,7 +17,6 @@ export function getReminderDate(
   return `${dateParts.year}-${dateParts.month}-${dateParts.day}`;
 }
 
-// Check users in batches and count their daily readings.
 export async function collectReminderSummary(
   db,
   date,

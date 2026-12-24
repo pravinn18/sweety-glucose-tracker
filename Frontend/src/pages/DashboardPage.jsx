@@ -90,7 +90,6 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6 pb-2">
-      {/* Welcome banner */}
 
       <section
         className="
@@ -151,7 +150,6 @@ export default function DashboardPage() {
         </div>
       </section>
 
-      {/* Loading and error handling */}
 
       {loading && <Loader message="Loading your glucose readings..." />}
 
@@ -170,7 +168,6 @@ export default function DashboardPage() {
 
       {showReport && (
         <>
-          {/* Today's statistics */}
 
           <section>
             <div className="mb-4 flex items-center justify-between gap-3">
@@ -193,8 +190,6 @@ export default function DashboardPage() {
             <StatsCards statistics={report.statistics} daily />
           </section>
 
-          {/* Daily chart and reading completion */}
-
           <div
             className="
               grid min-w-0 items-start gap-6
@@ -208,8 +203,6 @@ export default function DashboardPage() {
                 title="Today's glucose trend"
               />
             </div>
-
-            {/* Reading completion card */}
 
             <section
               className="
@@ -237,7 +230,6 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* Progress bar */}
 
               <div className="mt-5">
                 <div className="mb-2 flex items-center justify-between text-xs">
@@ -271,7 +263,6 @@ export default function DashboardPage() {
                 </div>
               </div>
 
-              {/* Four reading slots */}
 
               <div className="mt-5 space-y-3">
                 {READING_SLOTS.map((slot) => {
@@ -351,7 +342,6 @@ export default function DashboardPage() {
                 })}
               </div>
 
-              {/* Manage readings */}
 
               <Link
                 to="/readings"
@@ -370,9 +360,7 @@ export default function DashboardPage() {
           </div>
         </>
       )}
-
-      {/* Quick navigation */}
-
+=
       <section>
         <h2 className="mb-4 text-xl font-semibold tracking-tight text-slate-900">
           Quick access
@@ -419,8 +407,7 @@ export default function DashboardPage() {
           ))}
         </div>
       </section>
-
-      {/* Disclaimer */}
+=
 
       <footer className="border-t border-slate-200 pt-4">
         <p className="text-xs leading-relaxed text-slate-500">

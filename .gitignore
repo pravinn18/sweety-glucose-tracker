@@ -26,3 +26,27 @@ Thumbs.db
 # IDE
 .vscode/
 .idea/
+
+
+
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+coverage/
+
+# Environment variables
+.env
+.env.*
+
+# Allow environment templates
+!.env.example
+!.env.docker.example
+
+# Logs
+*.log
+
+# Operating system files
+.DS_Store
+Thumbs.db

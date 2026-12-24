@@ -16,8 +16,6 @@ const startServer = async () => {
 
     console.log("PostgreSQL connected successfully");
 
-    // Connect to Redis in the background.
-    // The API can start even if Redis is unavailable.
     connectRedis();
 
     server = app.listen(

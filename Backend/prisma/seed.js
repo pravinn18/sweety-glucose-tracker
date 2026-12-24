@@ -12,7 +12,6 @@ const DEMO_PASSWORD = process.env.DEMO_PASSWORD || "SweetyDemo@123";
 
 const TIMEZONE = process.env.APP_TIMEZONE || "Asia/Kolkata";
 
-// Get today's date in the application timezone
 function getTodayDate() {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: TIMEZONE,
@@ -30,7 +29,6 @@ function getTodayDate() {
   return new Date(Date.UTC(year, month - 1, day));
 }
 
-// Main seed function
 async function main() {
   if (process.env.NODE_ENV !== "development") {
     throw new Error("Demo seeding is only allowed in development.");
@@ -50,10 +48,8 @@ async function main() {
 
   const lastDayOfPreviousMonth = new Date(Date.UTC(year, month, 0));
 
-  // Hash the demo password
   const passwordHash = await bcrypt.hash(DEMO_PASSWORD, 12);
 
-  // Create or retrieve the demo user
   const demoUser = await prisma.user.upsert({
     where: {
       email: DEMO_EMAIL,
@@ -68,7 +64,6 @@ async function main() {
     },
   });
 
-  // Do not overwrite an existing user's password
   const passwordMatches = await bcrypt.compare(
     DEMO_PASSWORD,
     demoUser.passwordHash,
@@ -80,7 +75,6 @@ async function main() {
 
   console.log("Demo user ready:", demoUser.email);
 
-  // Prepare sample glucose readings
   const readings = [
     {
       userId: demoUser.id,
@@ -126,8 +120,6 @@ async function main() {
     },
   ];
 
-  // Add current-month sample readings when today
-  // is not already the first day of the month
   if (firstDayOfCurrentMonth.getTime() !== today.getTime()) {
     readings.push(
       {
@@ -145,13 +137,11 @@ async function main() {
     );
   }
 
-  // Insert readings without creating duplicates
   const result = await prisma.reading.createMany({
     data: readings,
     skipDuplicates: true,
   });
 
-  // Count total readings belonging to the demo user
   const totalReadings = await prisma.reading.count({
     where: {
       userId: demoUser.id,

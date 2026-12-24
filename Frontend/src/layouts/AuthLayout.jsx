@@ -3,9 +3,6 @@ import { Activity } from "lucide-react";
 import Logo from "../components/ui/Logo";
 
 const AUTH_STYLES = `
-  /* =========================================
-     SWEETY - LUXURY AUTHENTICATION LAYOUT
-     ========================================= */
 
   .auth-layout {
     --teal-950: #0a2d2b;
@@ -233,9 +230,6 @@ const AUTH_STYLES = `
     }
   }
 
-  /* =========================================
-     RIGHT - AUTHENTICATION FORM PANEL
-     ========================================= */
 
   .auth-form-panel {
     position: relative;
@@ -307,11 +301,6 @@ const AUTH_STYLES = `
   .auth-form-container button[type="submit"]:active:not(:disabled) {
     transform: translateY(0);
   }
-
-  /* =========================================
-     SMALL MOBILE DEVICES (< 375px)
-     ========================================= */
-
   @media (max-width: 374px) {
     .auth-layout {
       padding: 0;
@@ -340,9 +329,6 @@ const AUTH_STYLES = `
     }
   }
 
-  /* =========================================
-     MODERN MOBILE DEVICES (375px - 639px)
-     ========================================= */
 
   @media (min-width: 375px) and (max-width: 639px) {
     .auth-layout {
@@ -367,10 +353,6 @@ const AUTH_STYLES = `
     }
   }
 
-  /* =========================================
-     TABLETS (640px - 1023px)
-     ========================================= */
-
   @media (min-width: 640px) and (max-width: 1023px) {
     .auth-layout {
       padding: 28px;
@@ -394,9 +376,6 @@ const AUTH_STYLES = `
     }
   }
 
-  /* =========================================
-     LAPTOPS & DESKTOPS (1024px+)
-     ========================================= */
 
   @media (min-width: 1024px) {
     .auth-frame {
@@ -416,10 +395,6 @@ const AUTH_STYLES = `
     }
   }
 
-  /* =========================================
-     LARGE DESKTOPS (1440px+)
-     ========================================= */
-
   @media (min-width: 1440px) {
     .auth-brand-panel {
       padding: 68px;
@@ -429,10 +404,6 @@ const AUTH_STYLES = `
       max-width: 450px;
     }
   }
-
-  /* =========================================
-     FULL HD MONITORS (1920px+ & height >= 900px)
-     ========================================= */
 
   @media (min-width: 1920px) and (min-height: 900px) {
     .auth-layout {
@@ -459,9 +430,6 @@ const AUTH_STYLES = `
     }
   }
 
-  /* =========================================
-     QHD, ULTRAWIDE & 4K / TV DISPLAYS (2560px+)
-     ========================================= */
 
   @media (min-width: 2560px) and (min-height: 1200px) {
     .auth-layout {
@@ -499,10 +467,6 @@ const AUTH_STYLES = `
     }
   }
 
-  /* =========================================
-     SHORT SCREENS / LANDSCAPE MOBILE
-     ========================================= */
-
   @media (max-height: 650px) {
     .auth-form-panel {
       justify-content: flex-start;
@@ -518,9 +482,6 @@ const AUTH_STYLES = `
     }
   }
 
-  /* =========================================
-     ACCESSIBILITY
-     ========================================= */
 
   @media (prefers-reduced-motion: reduce) {
     .auth-layout *,
@@ -539,7 +500,6 @@ export default function AuthLayout() {
 
       <main className="auth-layout">
         <div className="auth-frame">
-          {/* Desktop branding panel */}
           <aside className="auth-brand-panel">
             <div className="auth-brand-logo">
               <Logo light />
@@ -566,15 +526,13 @@ export default function AuthLayout() {
             />
           </aside>
 
-          {/* Authentication form panel */}
           <section className="auth-form-panel">
             <div className="auth-form-container">
-              {/* Mobile and tablet logo */}
+            
               <div className="auth-mobile-logo">
                 <Logo />
               </div>
 
-              {/* Login or registration route */}
               <Outlet />
             </div>
           </section>

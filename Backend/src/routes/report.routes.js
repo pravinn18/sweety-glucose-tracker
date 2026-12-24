@@ -14,19 +14,14 @@ import { requireAuth, requireRole } from "../middleware/auth.middleware.js";
 
 const router = Router();
 
-// Protect all report endpoints.
 router.use(requireAuth, requireRole("PATIENT"));
 
-// Validate query parameters for all reports.
 router.use(validate(reportQuerySchema, "query"));
 
-// Daily report
 router.get("/daily", getDailyReport);
 
-// Month-to-date report
 router.get("/mtd", getMTDReport);
 
-// Previous calendar month report
 router.get("/monthly", getMonthlyReport);
 
 export default router;

@@ -74,8 +74,6 @@ describe.runIf(runDockerTests)("Doctor role and patient access", () => {
   };
 
   beforeAll(async () => {
-    // Safety guard: never execute these integration
-    // tests against the Neon development database.
     const databaseUrl = new URL(process.env.DATABASE_URL);
 
     if (databaseUrl.hostname !== "db" || databaseUrl.pathname !== "/sweety") {
@@ -157,8 +155,6 @@ describe.runIf(runDockerTests)("Doctor role and patient access", () => {
 
   afterAll(async () => {
     if (prisma) {
-      // Remove only accounts created by this test run.
-      // Cascading relations remove their test records.
       await prisma.user.deleteMany({
         where: {
           email: {
@@ -345,7 +341,6 @@ describe.runIf(runDockerTests)("Doctor role and patient access", () => {
   it("revokes access even when a patient report is cached", async () => {
     await grantAccess();
 
-    // Request the report twice to exercise the cache.
     const first = await requestReport();
     const second = await requestReport();
 

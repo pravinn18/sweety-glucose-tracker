@@ -8,7 +8,6 @@ const accountSelect = {
   email: true,
 };
 
-// List doctors authorized by a patient
 export const listPatientDoctors = async (patientId) => {
   const assignments = await prisma.doctorPatient.findMany({
     where: {
@@ -39,7 +38,6 @@ export const listPatientDoctors = async (patientId) => {
   }));
 };
 
-// Patient grants access to a doctor
 export const assignDoctor = async (patientId, email) => {
   const doctor = await prisma.user.findUnique({
     where: {
@@ -56,7 +54,6 @@ export const assignDoctor = async (patientId, email) => {
     throw new AppError("Doctor account not found.", 404);
   }
 
-  // Duplicate assignment requests are safe and idempotent.
   await prisma.doctorPatient.createMany({
     data: [
       {
@@ -74,8 +71,6 @@ export const assignDoctor = async (patientId, email) => {
     email: doctor.email,
   };
 };
-
-// Patient revokes access
 export const removeDoctor = async (patientId, doctorId) => {
   const result = await prisma.doctorPatient.deleteMany({
     where: {
@@ -89,7 +84,6 @@ export const removeDoctor = async (patientId, doctorId) => {
   }
 };
 
-// Doctor lists only assigned patients
 export const listDoctorPatients = async (doctorId) => {
   const assignments = await prisma.doctorPatient.findMany({
     where: {
@@ -120,7 +114,6 @@ export const listDoctorPatients = async (doctorId) => {
   }));
 };
 
-// Verify authorization before accessing any reports.
 export const getPatientReport = async (doctorId, patientId, type, date) => {
   const assignment = await prisma.doctorPatient.findFirst({
     where: {
