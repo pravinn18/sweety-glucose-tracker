@@ -10,6 +10,10 @@ import {
   Moon,
   ArrowRight,
   CheckCircle2,
+  CalendarDays,
+  ClipboardList,
+  ChartNoAxesCombined,
+  Stethoscope,
 } from "lucide-react";
 
 import { useAuth } from "../hooks/useAuth";
@@ -33,6 +37,21 @@ const slotIcons = {
   AFTER_DINNER: Moon,
 };
 
+const quickLinks = [
+  {
+    title: "Reports and analytics",
+    description: "Explore your daily and monthly glucose statistics.",
+    path: "/reports",
+    icon: ChartNoAxesCombined,
+  },
+  {
+    title: "My doctors",
+    description: "Manage who can access your glucose reports.",
+    path: "/my-doctors",
+    icon: Stethoscope,
+  },
+];
+
 export default function DashboardPage() {
   const { user } = useAuth();
 
@@ -49,40 +68,90 @@ export default function DashboardPage() {
 
   const firstName = user?.name?.trim().split(/\s+/)[0] || "there";
 
-  const count = report?.statistics?.count ?? 0;
+  const readings = report?.readings ?? [];
+
+  const readingsBySlot = new Map(
+    readings.map((reading) => [reading.slot, reading]),
+  );
+
+  const totalSlots = READING_SLOTS.length;
+
+  const count = READING_SLOTS.filter((slot) =>
+    readingsBySlot.has(slot.value),
+  ).length;
+
+  const remaining = totalSlots - count;
+
+  const progress = totalSlots ? Math.round((count / totalSlots) * 100) : 0;
+
+  const allCompleted = count === totalSlots;
+
+  const showReport = Boolean(report && !loading && !error);
 
   return (
-    <div className="space-y-7">
-      {/* Welcome section */}
-      <section className="relative overflow-hidden rounded-2xl bg-brand-900 p-6 text-white sm:p-8">
+    <div className="space-y-6 pb-2">
+      {/* Welcome banner */}
+
+      <section
+        className="
+          relative isolate overflow-hidden rounded-3xl
+          bg-linear-to-br from-brand-900 to-brand-700
+          p-6 text-white sm:p-8
+        "
+      >
         <Activity
-          size={210}
-          strokeWidth={0.8}
-          className="pointer-events-none absolute -bottom-16 -right-8 text-white/5"
+          aria-hidden="true"
+          size={260}
+          strokeWidth={0.75}
+          className="
+            pointer-events-none absolute -bottom-20
+            -right-10 -z-10 text-white/10
+          "
         />
 
-        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-sm text-brand-200">{formatDate(today)}</p>
+            <div className="flex items-center gap-2 text-sm text-brand-100">
+              <CalendarDays size={16} />
 
-            <h2 className="mt-2 text-3xl font-bold tracking-tight">
+              <span>{formatDate(today)}</span>
+            </div>
+
+            <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">
               Welcome, {firstName}!
             </h2>
 
-            <p className="mt-2 text-sm text-brand-100">
-              Track your daily blood glucose readings.
+            <p className="mt-3 max-w-lg text-sm leading-relaxed text-brand-100 sm:text-base">
+              Keep track of your daily glucose readings and review your personal
+              history.
             </p>
           </div>
 
           <Link
             to="/readings"
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-semibold text-brand-800 hover:bg-brand-50"
+            className="
+              inline-flex shrink-0 items-center justify-center gap-2
+              rounded-xl bg-white px-5 py-3 text-sm font-semibold
+              text-brand-800 shadow-sm transition-colors
+              hover:bg-brand-50
+            "
           >
-            <Plus size={19} />
-            Add reading
+            {showReport && allCompleted ? (
+              <>
+                <ClipboardList size={19} />
+                View readings
+              </>
+            ) : (
+              <>
+                <Plus size={19} />
+                Add reading
+              </>
+            )}
           </Link>
         </div>
       </section>
+
+      {/* Loading and error handling */}
 
       {loading && <Loader message="Loading your glucose readings..." />}
 
@@ -90,82 +159,189 @@ export default function DashboardPage() {
         <div className="space-y-4">
           <Alert>{error}</Alert>
 
-          <Button variant="secondary" onClick={() => setVersion((v) => v + 1)}>
+          <Button
+            variant="secondary"
+            onClick={() => setVersion((value) => value + 1)}
+          >
             Try again
           </Button>
         </div>
       )}
 
-      {report && !loading && (
+      {showReport && (
         <>
+          {/* Today's statistics */}
+
           <section>
-            <h2 className="mb-4 text-lg font-semibold">Today's overview</h2>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h2 className="text-xl font-semibold tracking-tight text-slate-900">
+                Today's overview
+              </h2>
+
+              <Link
+                to="/reports"
+                className="
+                  inline-flex items-center gap-1 text-sm
+                  font-medium text-brand-700 hover:underline
+                "
+              >
+                View reports
+                <ArrowRight size={16} />
+              </Link>
+            </div>
 
             <StatsCards statistics={report.statistics} daily />
           </section>
 
-          <div className="grid items-start gap-6 xl:grid-cols-[1.2fr_1fr]">
-            <GlucoseChart
-              readings={report.chartData}
-              daily
-              title="Today's glucose trend"
-            />
+          {/* Daily chart and reading completion */}
 
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-semibold">Daily readings</h2>
+          <div
+            className="
+              grid min-w-0 items-start gap-6
+              xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]
+            "
+          >
+            <div className="min-w-0">
+              <GlucoseChart
+                readings={report.chartData ?? []}
+                daily
+                title="Today's glucose trend"
+              />
+            </div>
 
-                <span className="text-sm font-semibold text-brand-700">
-                  {count}/4
-                </span>
+            {/* Reading completion card */}
+
+            <section
+              className="
+                rounded-2xl border border-slate-200
+                bg-white p-5 shadow-sm sm:p-6
+              "
+            >
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <h2 className="text-lg font-semibold tracking-tight">
+                    Daily readings
+                  </h2>
+
+                  <p className="mt-1 text-sm text-slate-500">
+                    {allCompleted
+                      ? "All daily readings recorded."
+                      : `${remaining} ${
+                          remaining === 1 ? "reading" : "readings"
+                        } remaining today.`}
+                  </p>
+                </div>
+
+                <div className="rounded-xl bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-700">
+                  {count}/{totalSlots}
+                </div>
               </div>
 
-              <div className="mt-4 h-2 overflow-hidden rounded-full bg-slate-100">
+              {/* Progress bar */}
+
+              <div className="mt-5">
+                <div className="mb-2 flex items-center justify-between text-xs">
+                  <span className="font-medium text-slate-500">
+                    Daily completion
+                  </span>
+
+                  <span className="font-semibold text-brand-700">
+                    {progress}%
+                  </span>
+                </div>
+
                 <div
-                  className="h-full rounded-full bg-brand-600 transition-all"
-                  style={{
-                    width: `${(count / 4) * 100}%`,
-                  }}
-                />
+                  role="progressbar"
+                  aria-label="Daily reading completion"
+                  aria-valuemin={0}
+                  aria-valuemax={totalSlots}
+                  aria-valuenow={count}
+                  className="h-2.5 overflow-hidden rounded-full bg-slate-100"
+                >
+                  <div
+                    className="
+                      h-full rounded-full bg-brand-600
+                      transition-[width] duration-300
+                      motion-reduce:transition-none
+                    "
+                    style={{
+                      width: `${progress}%`,
+                    }}
+                  />
+                </div>
               </div>
 
-              <div className="mt-5 divide-y divide-slate-100">
-                {READING_SLOTS.map((slot) => {
-                  const reading = report.readings.find(
-                    (item) => item.slot === slot.value,
-                  );
+              {/* Four reading slots */}
 
-                  const Icon = slotIcons[slot.value];
+              <div className="mt-5 space-y-3">
+                {READING_SLOTS.map((slot) => {
+                  const reading = readingsBySlot.get(slot.value);
+
+                  const Icon = slotIcons[slot.value] || Activity;
 
                   return (
                     <div
                       key={slot.value}
-                      className="flex items-center gap-3 py-4"
+                      className={`
+                        flex items-center gap-3 rounded-xl
+                        border p-3 transition-colors
+                        ${
+                          reading
+                            ? "border-brand-100 bg-brand-50/50"
+                            : "border-slate-200 bg-white"
+                        }
+                      `}
                     >
-                      <div className="rounded-xl bg-brand-50 p-3 text-brand-700">
+                      <div
+                        className={`
+                          flex size-11 shrink-0 items-center
+                          justify-center rounded-xl
+                          ${
+                            reading
+                              ? "bg-brand-100 text-brand-700"
+                              : "bg-slate-100 text-slate-500"
+                          }
+                        `}
+                      >
                         <Icon size={20} />
                       </div>
 
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold">{slot.label}</p>
+                        <p className="text-sm font-semibold text-slate-800">
+                          {slot.label}
+                        </p>
 
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-0.5 text-xs text-slate-500">
                           {reading ? "Recorded" : "Not recorded"}
                         </p>
                       </div>
 
                       {reading ? (
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-semibold">
-                            {reading.value} mg/dl
-                          </span>
+                        <div className="flex shrink-0 items-center gap-2">
+                          <div className="text-right">
+                            <p className="text-lg font-bold tabular-nums text-slate-900">
+                              {reading.value}
+                            </p>
 
-                          <CheckCircle2 size={17} className="text-brand-600" />
+                            <p className="text-[11px] text-slate-500">mg/dL</p>
+                          </div>
+
+                          <CheckCircle2
+                            size={17}
+                            className="text-brand-600"
+                            aria-hidden="true"
+                          />
                         </div>
                       ) : (
                         <Link
                           to="/readings"
-                          className="text-sm font-semibold text-brand-700 hover:underline"
+                          aria-label={`Open readings for ${slot.label}`}
+                          className="
+                            shrink-0 rounded-lg bg-brand-50
+                            px-3 py-2 text-xs font-semibold
+                            text-brand-700 transition-colors
+                            hover:bg-brand-100
+                          "
                         >
                           Add
                         </Link>
@@ -174,30 +350,84 @@ export default function DashboardPage() {
                   );
                 })}
               </div>
+
+              {/* Manage readings */}
+
+              <Link
+                to="/readings"
+                className="
+                  mt-5 flex items-center justify-center gap-2
+                  rounded-xl border border-slate-200
+                  px-4 py-3 text-sm font-semibold text-slate-700
+                  transition-colors hover:border-brand-300
+                  hover:bg-brand-50 hover:text-brand-700
+                "
+              >
+                Manage readings
+                <ArrowRight size={16} />
+              </Link>
             </section>
           </div>
-
-          <Link
-            to="/reports"
-            className="flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-6 transition hover:border-brand-400"
-          >
-            <div>
-              <h3 className="font-semibold">Reports and analytics</h3>
-
-              <p className="mt-1 text-sm text-slate-500">
-                View daily and monthly statistics.
-              </p>
-            </div>
-
-            <ArrowRight size={22} className="text-brand-600" />
-          </Link>
         </>
       )}
 
-      <p className="text-xs text-slate-500">
-        Sweety is a personal glucose tracking tool, not a medical diagnosis or
-        treatment system.
-      </p>
+      {/* Quick navigation */}
+
+      <section>
+        <h2 className="mb-4 text-xl font-semibold tracking-tight text-slate-900">
+          Quick access
+        </h2>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          {quickLinks.map(({ title, description, path, icon: Icon }) => (
+            <Link
+              key={path}
+              to={path}
+              className="
+                  group flex items-center gap-4 rounded-2xl
+                  border border-slate-200 bg-white p-5
+                  shadow-sm transition-colors
+                  hover:border-brand-300 hover:bg-brand-50/30
+                "
+            >
+              <div
+                className="
+                    flex size-12 shrink-0 items-center
+                    justify-center rounded-xl
+                    bg-brand-50 text-brand-700
+                  "
+              >
+                <Icon size={23} />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <h3 className="font-semibold text-slate-900">{title}</h3>
+
+                <p className="mt-1 text-sm leading-relaxed text-slate-500">
+                  {description}
+                </p>
+              </div>
+
+              <ArrowRight
+                size={19}
+                className="
+                    shrink-0 text-slate-400
+                    transition-colors group-hover:text-brand-700
+                  "
+              />
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Disclaimer */}
+
+      <footer className="border-t border-slate-200 pt-4">
+        <p className="text-xs leading-relaxed text-slate-500">
+          Sweety is a personal glucose tracking tool, not a medical diagnosis or
+          treatment system.
+        </p>
+      </footer>
     </div>
   );
 }

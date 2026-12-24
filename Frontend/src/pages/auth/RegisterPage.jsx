@@ -5,7 +5,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { Mail, UserRound, ArrowRight } from "lucide-react";
 
 import { useAuth } from "../../hooks/useAuth";
-
 import { getErrorMessage } from "../../utils/error";
 
 import Input from "../../components/ui/Input";
@@ -27,10 +26,10 @@ export default function RegisterPage() {
   });
 
   const [errors, setErrors] = useState({});
-
   const [error, setError] = useState("");
-
   const [submitting, setSubmitting] = useState(false);
+
+  // Handle form changes
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -47,6 +46,8 @@ export default function RegisterPage() {
 
     setError("");
   };
+
+  // Validate registration form
 
   const validateForm = () => {
     const nextErrors = {};
@@ -80,6 +81,8 @@ export default function RegisterPage() {
     return Object.keys(nextErrors).length === 0;
   };
 
+  // Register user
+
   const handleSubmit = async (event) => {
     event.preventDefault();
 
@@ -112,6 +115,7 @@ export default function RegisterPage() {
       } catch {
         navigate("/login", {
           replace: true,
+
           state: {
             message: "Account created successfully. Please sign in.",
           },
@@ -125,24 +129,42 @@ export default function RegisterPage() {
   };
 
   return (
-    <div>
-      <div className="mb-7">
+    <div className="w-full min-w-0">
+      {/* Page heading */}
+
+      <div
+        className="
+          mb-6 sm:mb-8
+          [@media(max-height:750px)]:mb-5
+        "
+      >
         <h1
           className="
             text-3xl font-bold tracking-tight
-            text-slate-900
+            text-slate-900 sm:text-4xl
           "
         >
-          Create your account
+          Create account
         </h1>
-
-        <p className="mt-2 text-sm text-slate-500">
-          Start your personal glucose tracking journey.
-        </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <Alert>{error}</Alert>
+      {/* Registration form */}
+
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        aria-busy={submitting}
+        className="
+          space-y-4
+          min-[1920px]:space-y-5
+          [@media(max-height:750px)]:space-y-3
+        "
+      >
+        {/* API error */}
+
+        {error && <Alert>{error}</Alert>}
+
+        {/* Full name */}
 
         <Input
           label="Full name"
@@ -158,6 +180,8 @@ export default function RegisterPage() {
           required
         />
 
+        {/* Email address */}
+
         <Input
           label="Email address"
           name="email"
@@ -172,19 +196,27 @@ export default function RegisterPage() {
           required
         />
 
-        <PasswordInput
-          label="Password"
-          name="password"
-          placeholder="Create a password"
-          value={form.password}
-          onChange={handleChange}
-          error={errors.password}
-          autoComplete="new-password"
-          disabled={submitting}
-          required
-        />
+        {/* Password */}
 
-        <p className="text-xs text-slate-500">Use at least 8 characters.</p>
+        <div className="space-y-1.5">
+          <PasswordInput
+            label="Password"
+            name="password"
+            placeholder="Create a password"
+            value={form.password}
+            onChange={handleChange}
+            error={errors.password}
+            autoComplete="new-password"
+            disabled={submitting}
+            required
+          />
+
+          {!errors.password && (
+            <p className="text-xs text-slate-500">Use at least 8 characters.</p>
+          )}
+        </div>
+
+        {/* Confirm password */}
 
         <PasswordInput
           label="Confirm password"
@@ -198,30 +230,47 @@ export default function RegisterPage() {
           required
         />
 
-        <Button type="submit" loading={submitting} className="mt-2 w-full">
-          {submitting ? "Creating account..." : "Create account"}
+        {/* Submit button */}
 
-          {!submitting && <ArrowRight size={17} />}
-        </Button>
+        <div className="pt-1">
+          <Button type="submit" loading={submitting} className="w-full">
+            {submitting ? "Creating account..." : "Create account"}
+
+            {!submitting && <ArrowRight size={18} />}
+          </Button>
+        </div>
       </form>
 
-      <p
+      {/* Login link */}
+
+      <div
         className="
-          mt-6 text-center text-sm
-          text-slate-500
+          mt-6 border-t border-slate-100 pt-5
+          sm:mt-7 sm:pt-6
+          [@media(max-height:750px)]:mt-5
+          [@media(max-height:750px)]:pt-4
         "
       >
-        Already have an account?{" "}
-        <Link
-          to="/login"
+        <p
           className="
-            font-semibold text-brand-700
-            hover:underline
+            text-center text-sm
+            leading-relaxed text-slate-500
           "
         >
-          Sign in
-        </Link>
-      </p>
+          Already have an account?{" "}
+          <Link
+            to="/login"
+            className="
+              font-semibold text-brand-700
+              transition-colors
+              hover:text-brand-900
+              hover:underline
+            "
+          >
+            Sign in
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }
